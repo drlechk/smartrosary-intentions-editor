@@ -28,7 +28,16 @@ function* clusters(text: string) {
 
 // lv_intentions.cpp: a 236 × 146 label area, centered at (120,144), aligned at the top.
 // Reserve a small inset for glyph rounding differences between the browser and LVGL.
-export function lineWidth(row: number): number {
+export function previewShape(id:unknown) {
+  switch (id) {
+    case 'esp32-s3-touch-amoled-1-8-portrait': return 'portrait';
+    case 'esp32-s3-touch-amoled-1-8-landscape': return 'landscape';
+    default: return 'round';
+  }
+}
+
+export function lineWidth(row: number, rectangular=false): number {
+  if(rectangular) return 236 - 6;
   const top = 71 + 18 * row;
   if (top + 18 > 217) return 198; // Further rows can be scrolled into the middle.
   const dy = Math.max(Math.abs(top - 120),Math.abs(top + 18 - 120));
@@ -64,7 +73,7 @@ function opportunities(text: string, lang: string, strength: number): Break[] {
 
 // Consider competing line endings rather than filling each line greedily. Keep only the
 // cheapest way to reach each offset, and bound the work on unusually long imports.
-export function suggest(text: string, lang: string, aggression: number, measure: (line:string)=>number): string {
+export function suggest(text: string, lang: string, aggression: number, measure: (line:string)=>number, rectangular=false): string {
   const strength = Math.max(0,Math.min(100,aggression));
   const result: string[] = [];
   const widths = new Map<string,number>();
@@ -79,7 +88,7 @@ export function suggest(text: string, lang: string, aggression: number, measure:
     let paths: Path[] = [{start:0,cost:0,line:''}];
     let best: Path | undefined;
     for (let row=result.length; paths.length; row++) {
-      const limit = lineWidth(row);
+      const limit = lineWidth(row,rectangular);
       const next = new Map<number,Path>();
       for (const previous of paths) {
         const {start} = previous;

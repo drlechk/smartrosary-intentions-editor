@@ -1,4 +1,4 @@
-import { suggest } from './line-breaks';
+import { suggest, previewShape } from './line-breaks';
 import './browser-hint';
 import './language-links';
 import { enableTheme } from './theme';
@@ -11,4 +11,4 @@ addEventListener('DOMContentLoaded', () => {
 });
 
 // The non-module editor also runs when opened directly from disk.
-Object.assign(window, { suggestIntentionLines: suggest });
+Object.assign(window, { suggestIntentionLines: suggest, previewShape });

@@ -130,3 +130,18 @@ test('zero strength preserves words and emergency wrapping respects grapheme clu
   const link='https://example.org/'+('a'.repeat(220));
   assert.equal(suggest(link,'pl',100,measure).replaceAll('\n',''),link);
 });
+
+test('connected Waveshare previews use the centred rectangular LVGL area', async () => {
+  const {previewShape,lineWidth,suggest} = await layoutEngine();
+  assert.equal(previewShape(null),'round');
+  assert.equal(previewShape('esp32-s3-touch-amoled-1-75'),'round');
+  for(const shape of ['portrait','landscape']){
+    assert.equal(previewShape('esp32-s3-touch-amoled-1-8-'+shape),shape);
+  }
+  assert.equal(lineWidth(0,true),230);
+  assert.equal(lineWidth(7,true),230);
+  const words='abcdefghij abcdefghijk';
+  const measure=s=>s.length*10;
+  assert.equal(suggest(words,'de',0,measure,true),words);
+  assert.notEqual(suggest(words,'de',0,measure),words);
+});

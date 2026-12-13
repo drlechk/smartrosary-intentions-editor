@@ -109,9 +109,15 @@
 	  let overviewDeviceName = null;
 	  let overviewFirmware = null;
 
-  // Device preview layout (from esp32c3-rosary/src/lv_intentions.cpp)
-  const DEVICE_W = 240;
-  const DEVICE_H = 240;
+  // LVGL scales both axes from the short side. The description stays centred.
+  let previewShape = 'round';
+  const longSide = 240 * 448 / 368;
+  function setPreviewShape(shape) {
+    if (shape === previewShape) return;
+    previewShape = shape;
+    if (previewFrame) previewFrame.dataset.shape = shape;
+    scheduleDevicePreview();
+  }
   const CIRCLE_CX = 120;
   const CIRCLE_CY = 120;
   const CIRCLE_R = 120;
@@ -1165,12 +1171,16 @@
 			    if (!bleDevice?.gatt?.connected) return { deviceName: null, firmware: null };
 			    const deviceName = bleDevice.name ? String(bleDevice.name) : null;
 			    let firmware = null;
+          let hardwareId = null;
 
 			    try {
 			      if (bleInfoSettingsChar) {
 			        const dv = await bleInfoSettingsChar.readValue();
-			        const text = new TextDecoder().decode(dv.buffer).replace(/\0+$/g, '').trim();
-			        const json = JSON.parse(text);
+			        const text = new TextDecoder().decode(dv).replace(/\0+$/g, '').trim();
+                // Some BLE reads end after the ID but before the settings JSON closes.
+                hardwareId = text.match(/"hardwareId"\s*:\s*"([^"]+)"/)?.[1];
+                const json = JSON.parse(text);
+                hardwareId = json.hardwareId;
 			        if (json.fwVersion) firmware = json.fwVersion;
 			      }
 			    } catch (e) {
@@ -1187,7 +1197,7 @@
 			        // fallback failed
 			      }
 			    }
-			    return { deviceName, firmware };
+			    return { deviceName, firmware, hardwareId };
 			  }
 
 		  function formatPreviewLineCount(n) {
@@ -1991,6 +2001,7 @@
 	  }
 
 	  function maxItitleWidthPx(marginPx) {
+      if (previewShape !== 'round') return 236 - 2 * marginPx;
 	    const lineHeight = 16;
 	    const yMid = LV_ITITLE_Y + Math.round(lineHeight / 2);
 	    return computeAllowedWidthForLine(yMid, marginPx, lineHeight);
@@ -2033,10 +2044,13 @@
 
 	  function renderDevicePreview() {
 			    if (!previewCanvas) return;
-			    const desiredScale = 2;
+			    const rectangular = previewShape !== 'round';
+          const DEVICE_W = previewShape === 'landscape' ? longSide : 240;
+          const DEVICE_H = previewShape === 'portrait' ? longSide : 240;
+          const desiredScale = 2;
 			    const frameWidth = previewFrame?.clientWidth || (DEVICE_W * desiredScale);
 			    const fitScale = frameWidth / DEVICE_W;
-		    const scale = Math.min(fitScale, desiredScale);
+		    const scale = fitScale;
 
 	    const dpr = window.devicePixelRatio || 1;
 	    previewCanvas.width = Math.round(DEVICE_W * dpr);
@@ -2051,7 +2065,8 @@
 	    // Clip to round screen (keep outside transparent to avoid a square "bezel")
 	    ctx.save();
 	    ctx.beginPath();
-	    ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R, 0, Math.PI * 2);
+	    if (rectangular) ctx.roundRect(0, 0, DEVICE_W, DEVICE_H, 26);
+      else ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R, 0, Math.PI * 2);
 	    ctx.closePath();
 	    ctx.clip();
 
@@ -2062,7 +2077,9 @@
 		    // No vignette/gradient: keep solid black background.
 
 		    // Text is rendered via HTML overlay (closer to LVGL alignment and enables desc scrolling).
-		    const { capped: ititleCapped, title: cappedItitle } = enforceCurrentTitleCap(ctx);
+		    // A disconnect or a smaller display must not truncate an existing entry.
+        const { capped: ititleCapped, text: cappedItitle } = clampSingleLineToWidth(
+          ctx, titleEl.value, FONT_ITITLE, maxItitleWidthPx(getBorderClearancePx()));
 		    const ititle = cappedItitle || (model.titles[currentIndex] || '');
 
 		    // Description (render as provided; line breaks are meaningful)
@@ -2100,7 +2117,8 @@
 	    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
 	    ctx.lineWidth = 2;
 	    ctx.beginPath();
-	    ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R - 1, 0, Math.PI * 2);
+	    if (rectangular) ctx.roundRect(1, 1, DEVICE_W - 2, DEVICE_H - 2, 25);
+      else ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R - 1, 0, Math.PI * 2);
 	    ctx.stroke();
 	    ctx.restore();
 		  }
@@ -2125,7 +2143,7 @@
     try {
       ctx.font = FONT_DESC;
       const wrapped = window.suggestIntentionLines(source, getEditorLang(), hyphenAggressionValue,
-        line => measureText(ctx, line));
+        line => measureText(ctx, line), previewShape !== 'round');
       setDescValueProgrammatically(wrapped);
     } finally {
       ctx.restore();
@@ -2244,6 +2262,8 @@
 			  }
 
 		  function resetBleConnectionState() {
+        bleInfoSettingsChar = null;
+        setPreviewShape('round');
 		    bleIntentsChar = null;
 		    bleInfoCtrlChar = null;
 		    bleInfoIntentionsChar = null;
@@ -2339,8 +2359,11 @@
 		      overviewDeviceName = bleDevice?.name ? String(bleDevice.name) : null;
 		      overviewFirmware = null;
 		      renderOverviewPills();
-		      readDeviceInformation()
-		        .then(({ deviceName, firmware }) => {
+		      const session = bleInfoSettingsChar;
+          readDeviceInformation()
+            .then(({ deviceName, firmware, hardwareId }) => {
+              if (session !== bleInfoSettingsChar || !bleDevice?.gatt?.connected) return;
+              setPreviewShape(window.previewShape(hardwareId));
 		          if (deviceName) overviewDeviceName = deviceName;
 		          if (firmware) {
 		            overviewFirmware = firmware;

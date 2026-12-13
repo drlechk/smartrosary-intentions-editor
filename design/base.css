@@ -493,3 +493,12 @@ html[data-site] #deviceOverlayDesc {
   /* Menu links target headings inside padded cards. */
   html[data-site] main .card h2[id] {scroll-margin-top:16px}
 }
+
+#devicePreviewFrame[data-shape=portrait] {aspect-ratio:368 / 448}
+#devicePreviewFrame[data-shape=landscape] {aspect-ratio:448 / 368}
+#devicePreviewFrame:is([data-shape=portrait],[data-shape=landscape]) .device-overlay-clip {
+  clip-path:inset(0 round calc(26px * var(--preview-scale)));
+}
+#devicePreviewFrame:is([data-shape=portrait],[data-shape=landscape]) .device-overlay-desc-cont {
+  left:50%; top:calc(50% + 24px * var(--preview-scale)); transform:translate(-50%,-50%);
+}
