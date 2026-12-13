@@ -487,3 +487,9 @@ html[data-site] #deviceOverlayDesc {
   font-family:Montserrat, system-ui, sans-serif; font-weight:400; letter-spacing:0;
 }
 #deviceOverlayDescCont {scrollbar-width:none}
+
+@media(max-width:930px) {
+  html[data-site] body main {margin-top:24px}
+  /* Menu links target headings inside padded cards. */
+  html[data-site] main .card h2[id] {scroll-margin-top:16px}
+}
