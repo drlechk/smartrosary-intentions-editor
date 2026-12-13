@@ -266,7 +266,7 @@
 </head>
 	  <body>
 	    <header class="sr-bar header-with-lang sr-mast">
-    <div class="sr-brand"><a class="dashboard-link sr-home" href="https://drlechk.github.io/smartrosary/" aria-label="Smart Rosary"><img src="favicon.svg" alt="">Smart Rosary</a><div><h1 id="titleTxt">Intencje</h1><div id="status" role="status" class="toolbar-status">Brak pliku. Dodaj wpisy albo wgraj .bin/.json.</div></div></div>
+    <div class="sr-brand"><a class="dashboard-link sr-home" href="https://drlechk.github.io/smartrosary/" aria-label="Smart Rosary"><img src="favicon.svg" alt="">Smart Rosary</a><div><h1 id="titleTxt">Intencje</h1></div></div>
     <div class="toolbar-top">
 	          <button id="btnBleConnect" type="button">Połącz</button>
 	          <button id="btnBleRefresh" type="button" disabled>Odśwież</button>
@@ -278,12 +278,11 @@
 	          <option value="pl">PL</option>
 	          <option value="en">EN</option>
 	          <option value="de">DE</option>
+              <option value="fr">FR</option>
+              <option value="es">ES</option>
+              <option value="pt">PT</option>
 	        </select>
 	      </div>
-    <div class="sr-messages"><div id="fwUpdateBanner" class="fw-update-banner" hidden>
-	            <span id="fwUpdateText"></span>
-	            <a id="fwUpdateLink" href="https://drlechk.github.io/smartrosary-web-installer/" target="_blank" rel="noreferrer">Aktualizuj</a>
-	          </div></div>
     <div id="globalProg" hidden class="toolbar-progress"><div class="bar"></div></div>
   </header>
 
@@ -434,6 +433,20 @@
 			      </div>
 
 	    </main>
+    <aside class="sr-messages">
+      <div class="sr-status-line">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/>
+        </svg>
+        <div>
+          <div id="status" role="status">Brak pliku. Dodaj wpisy albo wgraj .bin/.json.</div>
+        </div>
+      </div>
+      <div id="fwUpdateBanner" class="fw-update-banner" hidden>
+	            <span id="fwUpdateText"></span>
+	            <a id="fwUpdateLink" href="https://drlechk.github.io/smartrosary-web-installer/" target="_blank" rel="noreferrer">Aktualizuj</a>
+	          </div>
+    </aside>
 
 	    <footer id="pageFooter" class="page-footer">
 	      <div id="deployInfo" class="deploy-info"></div>

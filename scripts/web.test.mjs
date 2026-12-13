@@ -85,3 +85,11 @@ test('saved choice wins over system settings and translated labels track the nex
   render();
   assert.equal(button.title, 'Dark mode');
 });
+
+test('device feedback follows the last content card outside the sticky header', () => {
+  const html = readFileSync('dist/index.html','utf8');
+  const feedback = html.indexOf('class="sr-messages"');
+  assert.ok(feedback > html.lastIndexOf('class="card'));
+  assert.ok(html.indexOf('id="status"') > feedback);
+  assert.match(html.slice(feedback),/role="status"/);
+});

@@ -80,18 +80,16 @@ html[data-site] :is(button,input,select,textarea){font-family:inherit}
 html[data-site] body>header.sr-bar {
   position:sticky; top:0; z-index:1000; display:grid;
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-  grid-template-areas:"brand actions tools" "message message message";
+  grid-template-areas:"brand actions tools";
   column-gap:12px; row-gap:0; padding:9px max(3%,calc((100% - 1180px)/2));
   background:var(--sr-card); color:var(--sr-ink); border-bottom:1px solid var(--sr-line);
 }
 .sr-bar .sr-brand { grid-area:brand; display:flex; align-items:center; min-width:0; gap:10px; text-align:left; }
 .sr-brand img { width:37px; display:block; }
 html[data-site] .sr-brand #titleTxt { position:static; transform:none; width:auto; font-size:17px; line-height:1.2; text-align:left; color:var(--sr-ink); }
-html[data-site] .sr-bar #status { font-size:12px; color:var(--sr-muted); overflow-wrap:anywhere; margin-top:3px; line-height:1.3; }
 html[data-site] .sr-bar .toolbar-top { grid-area:actions; display:flex; gap:6px; justify-content:center; flex-wrap:nowrap; }
 html[data-site] .sr-bar .header-controls { grid-area:tools; justify-self:end; position:static; transform:none; gap:8px; flex-wrap:nowrap; }
 html[data-site] .sr-bar .header-controls select { width:auto; padding:6px 9px; font-size:14px; font-weight:650; }
-html[data-site] .sr-messages { grid-area:message; }
 html[data-site] #globalProg { position:absolute; bottom:-1px; left:0; width:100%; height:2px; background:var(--sr-soft); }
 html[data-site] #globalProg .bar { background:var(--sr-blue); height:100%; }
 html[data-site] #globalProg[hidden], html[data-site] #globalProg.idle { display:none; }
@@ -112,7 +110,7 @@ html[data-site] { scroll-padding-top:var(--toolbar-height,95px); }
 @media(max-width:720px){
   html[data-site] body>header.sr-bar {
     grid-template-columns:1fr auto 1fr; column-gap:6px;
-    grid-template-areas:"brand actions tools" "brand actions tools" "message message message"; padding:6px 2%;
+    grid-template-areas:"brand actions tools"; padding:6px 2%;
   }
   html[data-site] .sr-bar .sr-brand { gap:5px; }
   .sr-brand img { width:32px; }
@@ -122,13 +120,12 @@ html[data-site] { scroll-padding-top:var(--toolbar-height,95px); }
 @media(max-width:590px){
   html[data-site] body>header.sr-bar {
     grid-template-columns:minmax(28px,1fr) auto auto;
-    grid-template-areas:"logo actions tools" "status status status" "message message message";
+    grid-template-areas:"logo actions tools";
   }
   .sr-brand>div { display:contents; }
   html[data-site] .sr-bar .sr-brand { display:contents; }
   .sr-brand img { grid-area:logo; width:min(34px,100%); }
   html[data-site] .sr-brand #titleTxt { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  html[data-site] .sr-bar #status { grid-area:status; text-align:center; font-size:11px; }
   html[data-site] .sr-bar .header-controls select { padding:5px 2px; width:58px; font-size:13px; }
 }
 @media(max-width:365px){
@@ -149,7 +146,7 @@ html[data-site] main .card { padding:0; }
 html[data-site] main .card.muted-card { opacity:.78; }
 html[data-site] main .card header {
   display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
-  padding:15px 18px; border-radius:17px 17px 0 0; background:var(--sr-soft);
+  box-sizing:border-box; padding:10px 18px; border-radius:0; background:var(--sr-soft);
   color:var(--sr-ink); border-bottom:1px solid var(--sr-line); min-height:68px;
 }
 html[data-site] .card header h2 { font-size:19px; letter-spacing:-.03em; color:var(--sr-ink); }
@@ -411,7 +408,6 @@ html[data-site] body header.sr-mast .sr-brand #titleTxt {
   font:700 14px/1.25 Manrope,system-ui,sans-serif; color:var(--sr-muted); letter-spacing:0;
 }
 html[data-site] body header.sr-mast .sr-brand > div {min-width:0}
-html[data-site] body header.sr-mast .sr-brand #status {white-space:normal; overflow-wrap:anywhere}
 html[data-site] body header.sr-mast .toolbar-top button[data-connected="true"] {
   color:var(--sr-ink)!important; background:var(--sr-soft)!important; box-shadow:inset 0 0 0 1px var(--sr-line);
 }
@@ -425,8 +421,7 @@ html[data-site] body header.sr-mast .toolbar-top button[data-connected="true"] {
   html[data-site] body header.sr-mast .sr-brand #titleTxt {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
   html[data-site] body header.sr-mast .sr-brand {display:contents}
   html[data-site] body header.sr-mast .sr-brand > div {display:contents}
-  html[data-site] body header.sr-mast {grid-template-areas:"logo actions tools" "status status status" "message message message"}
-  html[data-site] body header.sr-mast .sr-brand #status {grid-area:status; text-align:center}
+  html[data-site] body header.sr-mast {grid-template-areas:"logo actions tools"}
 }
 @media(max-width:500px) {
   html[data-site] body header.sr-mast .toolbar-top button {width:36px;min-width:36px}
@@ -440,3 +435,28 @@ html[data-site] body header.sr-mast a.sr-home {justify-self:start}
 html[data-site] #devicePreviewFrame {width:min(100%,480px); min-width:0; overflow:hidden}
 html[data-site] .device-preview-canvas {min-width:0; grid-template-columns:minmax(0,1fr)}
 html[data-site] body header.sr-mast #language {margin:0; min-width:0}
+
+html[data-site] main .card {overflow:hidden}
+html[data-site] main .card > header {box-shadow:none; margin:0}
+html[data-site] #entriesCard:not(:has(#monthsList li)) > header {border-bottom:0}
+html[data-site] #entriesCard:not(:has(#monthsList li)) > .content {display:none}
+html[data-site] #entriesCard #btnAddEntry {background:var(--sr-blue); color:var(--sr-on); margin:0}
+html[data-site] body .sr-messages {width:94%; max-width:1180px; margin:0 auto 20px}
+
+/* Keep device feedback in flow, including long file names and errors. */
+html[data-site] .sr-messages {
+  box-sizing:border-box; margin-block:16px; padding:14px clamp(14px,2vw,24px);
+  border:1px solid var(--sr-line); border-radius:16px; background:var(--sr-card);
+  color:var(--sr-ink); box-shadow:var(--sr-shadow); font-size:14px; line-height:1.55;
+  overflow-wrap:anywhere; text-align:left;
+}
+.sr-status-line {display:flex; align-items:flex-start; gap:10px}
+.sr-status-line svg {flex:none; margin-top:1px; color:var(--sr-blue)}
+.sr-status-line > div {min-width:0}
+html[data-site] .sr-status-line [role=status] {white-space:pre-wrap; font:inherit; margin:0; color:inherit}
+
+html[data-site] .sr-messages .fw-update-banner {
+  box-sizing:border-box; width:100%; margin-top:10px; justify-content:flex-start;
+  background:var(--sr-soft); color:var(--sr-ink); border-color:var(--sr-line);
+}
+html[data-site] .sr-messages .fw-update-banner a {color:var(--sr-blue)}

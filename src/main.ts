@@ -1,3 +1,4 @@
+import './language-links';
 import { enableTheme } from './theme';
 import { headerMenu, labelActions } from './mobile-menu';
 
