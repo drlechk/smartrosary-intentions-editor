@@ -1,3 +1,8 @@
 import { enableTheme } from './theme';
+import { headerMenu, labelActions } from './mobile-menu';
 
-addEventListener('DOMContentLoaded', enableTheme);
+addEventListener('DOMContentLoaded', () => {
+  enableTheme();
+  labelActions();
+  headerMenu(['dataSourceTitle', 'entriesTitle', 'editorTitle', 'intentionsTitle']);
+});

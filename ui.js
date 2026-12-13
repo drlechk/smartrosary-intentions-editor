@@ -869,36 +869,33 @@
 		      const li = document.createElement('li');
 		      const title = model.titles[i] || tr('entryFallback', { n: i + 1 });
 		      const titleSpan = document.createElement('span');
-		      titleSpan.className = 'entry-title';
-		      titleSpan.textContent = title;
-		      const actions = document.createElement('div');
-		      actions.className = 'entry-actions';
-		      const btnUp = document.createElement('button');
-		      btnUp.type = 'button';
-		      btnUp.className = 'secondary';
-		      btnUp.textContent = tr('entryMoveUpShort');
-		      btnUp.title = tr('entryMoveUpTitle');
-		      btnUp.disabled = i === 0;
-		      const btnDown = document.createElement('button');
-		      btnDown.type = 'button';
-		      btnDown.className = 'secondary';
-		      btnDown.textContent = tr('entryMoveDownShort');
-		      btnDown.title = tr('entryMoveDownTitle');
-		      btnDown.disabled = i === model.numIntentions - 1;
-	      const btnDel = document.createElement('button');
-	      btnDel.type = 'button';
-	      btnDel.className = 'danger';
-	      btnDel.textContent = tr('entryDeleteShort');
-	      btnDel.title = tr('entryDeleteTitle');
-		      const btnEdit = document.createElement('button');
-		      btnEdit.type = 'button';
-		      btnEdit.textContent = tr('entryEditShort');
-		      btnEdit.title = tr('entryEditTitle');
-	      actions.appendChild(btnUp);
-	      actions.appendChild(btnDown);
-	      actions.appendChild(btnEdit);
-	      actions.appendChild(btnDel);
-	      li.appendChild(titleSpan);
+          titleSpan.className = 'entry-title';
+          titleSpan.textContent = title;
+          const actions = document.createElement('div');
+          actions.className = 'entry-actions';
+          const action = (name, label, icon) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = name;
+            button.title = label;
+            button.setAttribute('aria-label', label + ' · ' + (i + 1));
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('aria-hidden', 'true');
+            const path = document.createElementNS(svg.namespaceURI, 'path');
+            path.setAttribute('d', icon);
+            svg.appendChild(path);
+            button.appendChild(svg);
+            actions.appendChild(button);
+            return button;
+          };
+          const btnUp = action('move-up', tr('entryMoveUpTitle'), 'M6 14l6-6 6 6');
+          const btnDown = action('move-down', tr('entryMoveDownTitle'), 'M6 10l6 6 6-6');
+          btnUp.disabled = i === 0;
+          btnDown.disabled = i === model.numIntentions - 1;
+          const btnEdit = action('edit', tr('entryEditTitle'), 'M4 20l1-5L17 3l4 4L9 19z M14 6l4 4');
+          const btnDel = action('danger', tr('entryDeleteTitle'), 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7');
+          li.appendChild(titleSpan);
 	      li.appendChild(actions);
 	      if (i === currentIndex) li.classList.add('active');
 	      li.addEventListener('click', () => {
@@ -1138,6 +1135,11 @@
     };
 
     const n = Math.min(model.numIntentions | 0, SCHED_MAX_SLOTS);
+    const headings = intentionsTableEl.querySelectorAll('thead th');
+    Object.values(tableLabels).forEach((label, index) => {
+      if (headings[index]) headings[index].textContent = label;
+    });
+    intentionsTableEl.querySelector('thead').hidden = !n;
     if (intentionsEmptyEl) intentionsEmptyEl.style.display = n ? 'none' : 'block';
     if (!n) {
       updateSchedulerControls();
@@ -1178,6 +1180,7 @@
       toggleBtn.className = 'intentions-toggle';
       const updateToggleLabel = () => {
         toggleBtn.textContent = entry.editing ? (strings.collapseEdit || 'Collapse') : (strings.editEntry || 'Edit');
+        toggleBtn.title = toggleBtn.textContent;
         toggleBtn.setAttribute('aria-expanded', entry.editing ? 'true' : 'false');
       };
       updateToggleLabel();
@@ -1528,7 +1531,8 @@
 			    themeToggle.title = isDark ? tr('themeSwitchToLightTitle') : tr('themeSwitchToDarkTitle');
 			  }
 	  function initTheme() {
-	    const saved = localStorage.getItem('theme');
+	    let saved = null;
+      try { saved = localStorage.getItem('theme'); } catch { /* Optional preference */ }
 	    let theme = saved || 'dark';
 	    applyTheme(theme);
 	  }
@@ -2253,7 +2257,7 @@
 			    if (btnBleConnect) btnBleConnect.disabled = connected;
 			    if (btnBleDisconnect) btnBleDisconnect.disabled = !connected;
 			    updateSchedulerControls();
-			    const shouldMute = !connected || globalProgressActive;
+			    const shouldMute = globalProgressActive;
 			    if (intentionsCardEl) intentionsCardEl.classList.toggle('muted-card', shouldMute);
 			    if (overviewCardEl) overviewCardEl.classList.toggle('muted-card', shouldMute);
 			    if (entriesCardEl) entriesCardEl.classList.toggle('muted-card', shouldMute);
