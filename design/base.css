@@ -357,3 +357,5 @@ html[data-site] body header .sr-burger, html[data-site] .sr-jump { display:none;
   }
   html[data-site] body header nav.sr-menu a:is([aria-current],:hover,:focus) { color:var(--sr-blue); background:var(--sr-soft); }
 }
+
+html[data-site] body .deploy-info { opacity:1; color:var(--sr-muted); }
