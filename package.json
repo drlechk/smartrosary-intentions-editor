@@ -13,5 +13,9 @@
   "devDependencies": {
     "esbuild": "0.25.12",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "5.3.1",
+    "hyphen": "1.14.1"
   }
 }

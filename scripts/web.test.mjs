@@ -93,3 +93,40 @@ test('device feedback follows the last content card outside the sticky header', 
   assert.ok(html.indexOf('id="status"') > feedback);
   assert.match(html.slice(feedback),/role="status"/);
 });
+
+async function layoutEngine() {
+  const bundle = await build({entryPoints:['src/line-breaks.ts'],bundle:true,format:'iife',globalName:'lines',write:false});
+  return runInNewContext(bundle.outputFiles[0].text+';lines');
+}
+
+test('round preview keeps complete text, manual paragraphs and valid dictionary boundaries', async () => {
+  const { suggest, lineWidth } = await layoutEngine();
+  const measure = s => [...s].length*10;
+  const samples = {
+    de:'Barmherzigkeitsrosenkranz', en:'reconciliation', es:'misericordia',
+    fr:'réconciliation', pl:'miłosierdzie', pt:'misericórdia'
+  };
+  for (const [lang,word] of Object.entries(samples)) {
+    const source = Array(25).fill(word).join(' ');
+    const result = suggest(source,lang,100,measure);
+    assert.ok(result.includes('-\n'),lang);
+    assert.equal(result.replaceAll('-\n','').replaceAll('\n',' '),source);
+    result.split('\n').forEach((line,i) => assert.ok(measure(line)<=lineWidth(i),lang+' '+line));
+    assert.equal(suggest('Ave\n\nMaria',lang,40,measure),'Ave\n\nMaria');
+  }
+  assert.ok(lineWidth(7)<lineWidth(3));
+});
+
+test('zero strength preserves words and emergency wrapping respects grapheme clusters',async () => {
+  const { suggest } = await layoutEngine();
+  const measure = s => [...s].length*9;
+  const normal = 'Wir beten für alle Menschen in Not.';
+  assert.equal(suggest(normal,'de',0,measure).replaceAll('\n',' '),normal);
+  for (const glyph of ['🙏🏽','a\u0301','👩‍👩‍👧‍👦']) {
+    const result = suggest(glyph.repeat(80),'fr',50,measure);
+    assert.equal(result.replaceAll('\n',''),glyph.repeat(80));
+    assert.ok(result.split('\n').every(line=>line.replaceAll(glyph,'')===''));
+  }
+  const link='https://example.org/'+('a'.repeat(220));
+  assert.equal(suggest(link,'pl',100,measure).replaceAll('\n',''),link);
+});

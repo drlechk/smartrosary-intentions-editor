@@ -48,7 +48,6 @@
 	  const deviceOverlayDescCont = el('deviceOverlayDescCont');
 	  const deviceOverlayDesc = el('deviceOverlayDesc');
 	  const previewHint = el('previewHint');
-	  const allowOverflowEl = el('allowOverflow');
 	  const previewScrollWrap = el('previewScrollWrap');
 	  const previewScroll = el('previewScroll');
 	  const previewScrollLabel = el('previewScrollLabel');
@@ -91,7 +90,6 @@
 			  let editorLang = 'pl';
 			  let hyphenAggressionValue = 45;
 			  let suppressDescSourceUpdate = false;
-			  let allowOverflow = true;
 			  let lastOverlayKey = '';
 			  let schedulerDirty = false;
 			  let globalProgressActive = false;
@@ -119,10 +117,8 @@
   const CIRCLE_R = 120;
   const LV_TITLE_Y = 20; // top-mid label
   const LV_ITITLE_Y = 48; // intention title
-  const LV_DESC_CENTER_Y = 120 + 24; // LV_ALIGN_CENTER y + 24
-  const DESC_SAFE_TOP_Y = 82;
-  const DESC_SAFE_BOTTOM_Y = 224;
-  const DESC_LINE_HEIGHT = 17; // tighter leading to fit 8 lines without shifting the block
+  const DESC_LINE_HEIGHT = 18;
+  const DESC_CONTAINER_HEIGHT = 146;
   const FONT_STACK = 'Montserrat, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   const FONT_TITLE = `600 20px ${FONT_STACK}`;
   const FONT_ITITLE = `500 16px ${FONT_STACK}`;
@@ -140,7 +136,7 @@
     }
     if (!fontsLoadPromise) {
       fontsLoadPromise = Promise.all([
-        fonts.load('400 16px Montserrat'),
+        fonts.load('400 16px Montserrat', 'Zażółć gęślą jaźń Éüß'),
         fonts.load('500 16px Montserrat'),
         fonts.load('600 20px Montserrat'),
       ])
@@ -1208,15 +1204,7 @@
 		    return tr('previewLinesMany', { n: count });
 		  }
 
-  function hyphenationLimits() {
-    const a = clamp(hyphenAggressionValue / 100, 0, 1); // 0 conservative → 1 aggressive
-    const minPrefixChars = Math.round(6 - a * 4); // 6 → 2
-    const minSuffixChars = Math.round(5 - a * 3); // 5 → 2
-    const minRemainingPx = Math.round(54 - a * 34); // 54 → 20
-    return { minPrefixChars, minSuffixChars, minRemainingPx };
-  }
-
-	  function getBorderClearancePx() {
+  function getBorderClearancePx() {
 	    return 2;
 	  }
 
@@ -1526,7 +1514,7 @@
       entries.push({
         index: i,
         title: String(model.titles[i] || ''),
-        desc: String((model.descsSource[i] ?? model.descs[i] ?? '') || ''),
+        desc: String((model.descs[i] ?? '') || ''),
         start: Number(model.schedStarts[i]) || 0,
         set: Number(model.schedSets[i]) || 0,
         part: Number(model.schedParts[i]) || 0,
@@ -1852,7 +1840,7 @@
 		    resizeArrays(model.numIntentions);
 	    // Set auto title for the new entry
 	    const newIndex = model.numIntentions - 1;
-	    const newTitle = `Entry ${model.numIntentions}`;
+	    const newTitle = tr('entryFallback', { n: model.numIntentions });
 	    model.titles[newIndex] = newTitle;
 	    syncISFromTitles();
 	    currentIndex = newIndex;
@@ -1940,18 +1928,12 @@
 		  }
 
 	  function getModelForExport() {
-	    if (!allowOverflow) return model;
-	    const descs = [];
-	    for (let i = 0; i < model.numIntentions; i++) descs.push(model.descsSource[i] ?? model.descs[i] ?? '');
-	    return {
-	      numIntentions: model.numIntentions,
-	      iS: model.iS,
-	      titles: model.titles,
-	      descs,
-	    };
-	  }
+    // The full suggestion, including scrollable lines, is the device text. The source
+    // remains available for changing hyphenation strength or undoing the suggestion.
+    return model;
+  }
 
-		  function getDescTextForPreview() {
+  function getDescTextForPreview() {
 		    // Preview should reflect what will actually be shown on-device (i.e. the edited/device field).
 		    return String(model.descs[currentIndex] ?? '');
 		  }
@@ -2049,342 +2031,7 @@
     return Math.min(w0, w1, w2);
   }
 
-	  let letterRegex = null;
-  try {
-    letterRegex = new RegExp('\\p{L}', 'u');
-  } catch {
-    letterRegex = /[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/;
-  }
-
-  function isLetter(ch) {
-    return letterRegex.test(ch);
-  }
-
-  function isPolishDigraph(prev, next) {
-    const pair = (prev + next).toLowerCase();
-    return pair === 'ch' || pair === 'cz' || pair === 'dz' || pair === 'rz' || pair === 'sz';
-  }
-
-  function isPolishTrigraph(a, b, c) {
-    const tri = (a + b + c).toLowerCase();
-    return tri === 'dż' || tri === 'dź';
-  }
-
-  function getHypher(lang) {
-    const l = String(lang || '').toLowerCase();
-    if (!l.startsWith('pl')) return null;
-    try {
-      const HypherCtor = globalThis.Hypher;
-      const patterns = globalThis.HYPHENATION_PL;
-      if (typeof HypherCtor !== 'function' || !patterns) return null;
-      return new HypherCtor(patterns);
-    } catch {
-      return null;
-    }
-  }
-
-	  const hypherPl = getHypher('pl');
-	  const LANG_EN = 'en';
-	  const LANG_DE = 'de';
-	  const LANG_PL = 'pl';
-
-  function countLetters(s) {
-    let n = 0;
-    for (const ch of String(s)) if (isLetter(ch)) n++;
-    return n;
-  }
-
-	  function acceptableHyphenCut(word, cutIdx, minPrefixChars, minSuffixChars) {
-	    if (cutIdx <= 0 || cutIdx >= word.length) return false;
-	    const left = word.slice(0, cutIdx);
-	    const right = word.slice(cutIdx);
-	    return countLetters(left) >= minPrefixChars && countLetters(right) >= minSuffixChars;
-	  }
-
-	  function isEnDigraph(prev, next) {
-	    const pair = (prev + next).toLowerCase();
-	    return (
-	      pair === 'ch' ||
-	      pair === 'sh' ||
-	      pair === 'th' ||
-	      pair === 'ph' ||
-	      pair === 'wh' ||
-	      pair === 'ck' ||
-	      pair === 'ng' ||
-	      pair === 'qu'
-	    );
-	  }
-
-	  function isDeDigraph(prev, next) {
-	    const pair = (prev + next).toLowerCase();
-	    return (
-	      pair === 'ch' ||
-	      pair === 'ck' ||
-	      pair === 'ph' ||
-	      pair === 'th' ||
-	      pair === 'qu'
-	    );
-	  }
-
-	  function isDeTrigraphAround(chars, i) {
-	    // Avoid splitting "sch" (…s|ch… or …sc|h…)
-	    const a = chars[i - 2];
-	    const b = chars[i - 1];
-	    const c = chars[i];
-	    const d = chars[i + 1];
-	    const left = (b && c && d) ? (b + c + d).toLowerCase() : '';
-	    const right = (a && b && c) ? (a + b + c).toLowerCase() : '';
-	    return left === 'sch' || right === 'sch';
-	  }
-
-	  function avoidCutAt(chars, i, lang) {
-	    const prev = chars[i - 1];
-	    const next = chars[i];
-	    if (!prev || !next) return false;
-	    if (!isLetter(prev) || !isLetter(next)) return false;
-	    const l = normalizeLang(lang);
-	    if (l.startsWith(LANG_PL)) {
-	      if (isPolishDigraph(prev, next)) return true;
-	      if (i >= 2 && isPolishTrigraph(chars[i - 2], prev, next)) return true;
-	      return false;
-	    }
-	    if (l.startsWith(LANG_DE)) {
-	      if (isDeDigraph(prev, next)) return true;
-	      if (isDeTrigraphAround(chars, i)) return true;
-	      return false;
-	    }
-	    if (l.startsWith(LANG_EN)) return isEnDigraph(prev, next);
-	    return false;
-	  }
-
-	  function splitWordOnce(token, ctx, maxWidth, lang) {
-	    if (!token) return [''];
-	    if (measureText(ctx, token) <= maxWidth) return [token];
-
-	    const l = normalizeLang(lang);
-	    const enableHyphen =
-	      (l.startsWith(LANG_PL) || l.startsWith(LANG_EN) || l.startsWith(LANG_DE)) &&
-	      Array.from(token).some(isLetter);
-	    const strictMinChars = l.startsWith(LANG_PL);
-	    const hypher = (enableHyphen && l.startsWith(LANG_PL)) ? hypherPl : null;
-	    const { minPrefixChars, minSuffixChars } = hyphenationLimits();
-
-	    if (hypher) {
-      const frags = hypher.hyphenate(token);
-      if (Array.isArray(frags) && frags.length >= 2) {
-        let bestCut = -1;
-        let prefix = '';
-        for (let i = 0; i < frags.length - 1; i++) {
-          prefix += frags[i];
-          const cutIdx = prefix.length;
-          const probe = prefix + '-';
-          if (measureText(ctx, probe) <= maxWidth) {
-            if (acceptableHyphenCut(token, cutIdx, minPrefixChars, minSuffixChars)) bestCut = cutIdx;
-          } else {
-            break;
-          }
-        }
-        if (bestCut > 0 && bestCut < token.length) {
-          return [token.slice(0, bestCut) + '-', token.slice(bestCut)];
-        }
-      }
-    }
-
-    const chars = Array.from(token);
-    let lo = 1;
-    let hi = chars.length - 1;
-    let best = -1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      const prefix = chars.slice(0, mid).join('');
-      const probe = enableHyphen ? `${prefix}-` : prefix;
-      if (measureText(ctx, probe) <= maxWidth) {
-        best = mid;
-        lo = mid + 1;
-      } else {
-        hi = mid - 1;
-      }
-    }
-
-	    if (best <= 0) return [token];
-
-	    let cut = best;
-	    if (enableHyphen && cut > 2 && cut < chars.length - 2) {
-	      let found = false;
-	      for (let i = Math.min(cut, chars.length - 2); i >= 2; i--) {
-	        if (avoidCutAt(chars, i, l)) continue;
-	        const cutIdx = chars.slice(0, i).join('').length;
-	        if (!acceptableHyphenCut(token, cutIdx, minPrefixChars, minSuffixChars)) continue;
-	        cut = i;
-	        found = true;
-	        break;
-	      }
-	      if (!found && !strictMinChars) {
-	        for (let i = Math.min(cut, chars.length - 2); i >= 2; i--) {
-	          if (avoidCutAt(chars, i, l)) continue;
-	          cut = i;
-	          break;
-	        }
-	      }
-	    }
-
-	    const cutIdx = chars.slice(0, cut).join('').length;
-	    if (enableHyphen && strictMinChars && !acceptableHyphenCut(token, cutIdx, minPrefixChars, minSuffixChars)) return [token];
-
-	    return [chars.slice(0, cut).join('') + (enableHyphen ? '-' : ''), chars.slice(cut).join('')];
-	  }
-
-  function wrapTextForRound(ctx, text, opts) {
-    const {
-      font,
-      lineHeight,
-      centerY,
-      yMin,
-      yMax,
-      marginPx,
-      maxLines,
-    } = opts;
-
-    ctx.save();
-    ctx.font = font;
-    ctx.textBaseline = 'middle';
-
-    const normalized = String(text || '')
-      .replace(/\r\n?/g, '\n')
-      .trim()
-      .replace(/[ \t]+\n/g, '\n')
-      .replace(/\n[ \t]+/g, '\n');
-
-    if (!normalized) {
-      ctx.restore();
-      return { lines: [''], overflow: false };
-    }
-
-    const baseTokens = normalized
-      .split(/\s+/g)
-      .filter(Boolean)
-      .map((t) => ({ t, glue: false }));
-
-    let guess = Math.min(maxLines, Math.max(1, Math.ceil(baseTokens.length / 5)));
-    let last = -1;
-    let best = { lines: [], overflow: true, remainingTokens: [] };
-
-    for (let iter = 0; iter < 10; iter++) {
-      if (guess === last) break;
-      last = guess;
-
-      const tokens = baseTokens.map(({ t, glue }) => ({ t, glue }));
-
-      const yStart = centerY - (guess * lineHeight) / 2 + lineHeight / 2;
-      const yEnd = yStart + (guess - 1) * lineHeight;
-      if (yStart < yMin || yEnd > yMax) {
-        guess = Math.max(1, Math.min(maxLines, Math.floor((yMax - yMin) / lineHeight)));
-      }
-
-      const yStart2 = centerY - (guess * lineHeight) / 2 + lineHeight / 2;
-      const widths = Array.from({ length: guess }, (_, i) =>
-        computeAllowedWidthForLine(yStart2 + i * lineHeight, marginPx, lineHeight)
-      );
-
-      const out = [];
-      let i = 0;
-      while (i < tokens.length && out.length < guess) {
-        const maxW = widths[out.length] || 0;
-        if (maxW <= 0) break;
-
-        if (measureText(ctx, tokens[i].t) > maxW) {
-          const pieces = splitWordOnce(tokens[i].t, ctx, maxW, opts.lang);
-          tokens.splice(
-            i,
-            1,
-            ...pieces.map((p, idx) => ({ t: p, glue: idx > 0 }))
-          );
-        }
-
-        let line = tokens[i].t;
-        i++;
-        while (i < tokens.length) {
-          const joiner = tokens[i].glue ? '' : ' ';
-          const candidate = line + joiner + tokens[i].t;
-          if (measureText(ctx, candidate) <= maxW) {
-            line = candidate;
-            i++;
-          } else {
-            // Hyphenate only at the right edge when a word would overflow the border.
-            const remaining = maxW - measureText(ctx, line + joiner);
-            const { minRemainingPx } = hyphenationLimits();
-            if (remaining > minRemainingPx && !tokens[i].glue) {
-              const pieces = splitWordOnce(tokens[i].t, ctx, remaining, opts.lang);
-              if (pieces.length >= 2 && pieces[0] !== tokens[i].t) {
-                line = line + joiner + pieces[0];
-                tokens.splice(
-                  i,
-                  1,
-                  ...pieces.slice(1).map((p, idx) => ({ t: p, glue: idx > 0 }))
-                );
-              }
-            }
-            break;
-          }
-        }
-        out.push(line);
-      }
-
-      const overflow = i < tokens.length;
-      best = { lines: out, overflow, remainingTokens: overflow ? tokens.slice(i) : [] };
-
-      if (!overflow) break;
-      if (guess >= maxLines) break;
-      guess = Math.min(maxLines, out.length + 1);
-    }
-
-    ctx.restore();
-    return {
-      lines: best.lines.length ? best.lines : [''],
-      overflow: best.overflow,
-      remainingTokens: best.remainingTokens || [],
-    };
-  }
-
-  function wrapTokensSimple(ctx, tokens, font, maxWidth, lang) {
-    ctx.save();
-    ctx.font = font;
-    ctx.textBaseline = 'middle';
-    const out = [];
-    let i = 0;
-    while (i < tokens.length) {
-      let line = tokens[i].t;
-      i++;
-      while (i < tokens.length) {
-        const joiner = tokens[i].glue ? '' : ' ';
-        const candidate = line + joiner + tokens[i].t;
-        if (measureText(ctx, candidate) <= maxWidth) {
-          line = candidate;
-          i++;
-        } else {
-          const remaining = maxWidth - measureText(ctx, line + joiner);
-          const { minRemainingPx } = hyphenationLimits();
-          if (remaining > minRemainingPx && !tokens[i].glue) {
-            const pieces = splitWordOnce(tokens[i].t, ctx, remaining, lang);
-            if (pieces.length >= 2 && pieces[0] !== tokens[i].t) {
-              line = line + joiner + pieces[0];
-              tokens.splice(
-                i,
-                1,
-                ...pieces.slice(1).map((p, idx) => ({ t: p, glue: idx > 0 }))
-              );
-            }
-          }
-          break;
-        }
-      }
-      out.push(line);
-    }
-    ctx.restore();
-    return out;
-  }
-
-			  function renderDevicePreview() {
+	  function renderDevicePreview() {
 			    if (!previewCanvas) return;
 			    const desiredScale = 2;
 			    const frameWidth = previewFrame?.clientWidth || (DEVICE_W * desiredScale);
@@ -2424,12 +2071,11 @@
 		    const lineHeight = DESC_LINE_HEIGHT;
 	    ctx.font = FONT_DESC;
 
-	    const maxVisibleLines = Math.max(1, Math.floor((DESC_SAFE_BOTTOM_Y - DESC_SAFE_TOP_Y) / lineHeight));
+	    const maxVisibleLines = Math.max(1, Math.floor(DESC_CONTAINER_HEIGHT / lineHeight));
 	    const clippedByCount = descLinesAll.length > maxVisibleLines;
 
 	    // LVGL-style scroll container preview:
 	    // - header/title are fixed
-	    // - description is in a scroll container (scrollbar only when Allow overflow is enabled)
 		    if (previewScrollWrap) previewScrollWrap.classList.toggle('hidden', true);
 		    if (deviceOverlay) deviceOverlay.classList.toggle('hidden', false);
 		    if (deviceOverlayITitle) deviceOverlayITitle.textContent = ititle || '—';
@@ -2441,7 +2087,7 @@
 	    lastOverlayKey = overlayKey;
 
 		    const notes = [];
-		    if (allowOverflow && clippedByCount) notes.push(tr('previewOverflowScroll'));
+		    if (clippedByCount) notes.push(tr('previewOverflowScroll'));
 			    setPreviewHint(
 			      notes.length ? notes.join(' · ') : formatPreviewLineCount(descLinesAll.length),
 			      notes.length ? 'danger' : ''
@@ -2467,69 +2113,36 @@
     }, 60);
   }
 
-  function suggestLineBreaks() {
-    if (!fontsLoaded) {
-      ensureFontsLoaded().then(() => { scheduleDevicePreview(); suggestLineBreaks(); });
-      return;
-    }
-    if (!previewCanvas) return;
-    const ctx = previewCanvas.getContext('2d');
+  async function suggestLineBreaks() {
+    const index = currentIndex;
+    if (index < 0 || !model.numIntentions || descEl.disabled) return;
+    await ensureFontsLoaded();
+    if (index !== currentIndex || descEl.disabled) return;
+    const ctx = previewCanvas?.getContext('2d');
     if (!ctx) return;
-
-    const lineHeight = DESC_LINE_HEIGHT;
-    const reservedTop = DESC_SAFE_TOP_Y;
-    const reservedBottom = DESC_SAFE_BOTTOM_Y;
-    const marginPx = getBorderClearancePx();
-    const maxLines = Math.max(1, Math.floor((reservedBottom - reservedTop) / lineHeight));
-
-    const sourceText = model.descsSource[currentIndex] ?? descEl.value;
-	    const { lines, overflow, remainingTokens } = wrapTextForRound(ctx, sourceText, {
-	      font: FONT_DESC,
-	      lineHeight,
-	      centerY: LV_DESC_CENTER_Y,
-	      yMin: reservedTop,
-	      yMax: reservedBottom,
-	      marginPx,
-	      maxLines,
-	      lang: getEditorLang(),
-	    });
-
-	    if (!overflow) {
-	      setDescValueProgrammatically(lines.join('\n'));
-	    } else {
-	      if (allowOverflow) {
-	        const extraLines = wrapTokensSimple(ctx, remainingTokens, FONT_DESC, DEVICE_W - 2 * marginPx, getEditorLang());
-	        const allLines = [...lines, ...extraLines];
-	        setDescValueProgrammatically(allLines.join('\n'));
-	      } else {
-	        // Keep the full text in descsSource, but write only the fitted lines to the device field
-	        // so the on-device label doesn't clip mid-word/line.
-	        setDescValueProgrammatically(lines.join('\n'));
-	        setPreviewHint(tr('previewOverflowSourceKept'), 'danger');
-	      }
-	    }
+    const source = model.descsSource[index] ?? descEl.value;
+    ctx.save();
+    try {
+      ctx.font = FONT_DESC;
+      const wrapped = window.suggestIntentionLines(source, getEditorLang(), hyphenAggressionValue,
+        line => measureText(ctx, line));
+      setDescValueProgrammatically(wrapped);
+    } finally {
+      ctx.restore();
+    }
     schedulePreviewUsage();
     scheduleDevicePreview();
   }
 
   function clearLineBreaks() {
-    const sourceText = model.descsSource[currentIndex];
-    if (typeof sourceText === 'string' && sourceText.length) {
-      setDescValueProgrammatically(sourceText);
-    } else {
-      setDescValueProgrammatically(
-        String(descEl.value || '')
-          .replace(/\r\n?/g, '\n')
-          .replace(/\n+/g, ' ')
-          .replace(/\s{2,}/g, ' ')
-          .trim()
-      );
-    }
+    if (descEl.disabled) return;
+    const source = model.descsSource[currentIndex] ?? descEl.value;
+    setDescValueProgrammatically(source);
     schedulePreviewUsage();
     scheduleDevicePreview();
   }
 
-				  if (previewScroll) previewScroll.addEventListener('input', scheduleDevicePreview);
+  if (previewScroll) previewScroll.addEventListener('input', scheduleDevicePreview);
 				  if (languageEl) languageEl.addEventListener('change', () => {
 				    editorLang = getEditorLang();
 				    try { localStorage.setItem('uiLang', editorLang); } catch {}
@@ -2537,12 +2150,6 @@
 				    applyUiLang();
 				    scheduleDevicePreview();
 				  });
-	  if (allowOverflowEl) allowOverflowEl.addEventListener('change', (e) => {
-	    allowOverflow = e.target.checked;
-	    try { localStorage.setItem('allowOverflow', String(allowOverflow)); } catch {}
-	    scheduleDevicePreview();
-	    schedulePreviewUsage();
-	  });
 	  if (hyphenAggression) hyphenAggression.addEventListener('input', () => { updateHyphenAggressionUI(); scheduleDevicePreview(); });
 	  if (btnSuggestBreaks) btnSuggestBreaks.addEventListener('click', suggestLineBreaks);
 	  if (btnClearBreaks) btnClearBreaks.addEventListener('click', clearLineBreaks);
@@ -2556,19 +2163,7 @@
     updateHyphenAggressionUI();
   })();
 
-	  // Init allow overflow
-	  (function initAllowOverflow() {
-	    if (!allowOverflowEl) return;
-	    const saved = localStorage.getItem('allowOverflow');
-	    if (saved !== null) {
-	      allowOverflowEl.checked = saved === 'true';
-	    } else {
-	      allowOverflowEl.checked = true;
-	    }
-	    allowOverflow = allowOverflowEl.checked;
-	  })();
-
-			  // Init language (UI + word breaking)
+	  // Init language (UI + word breaking)
 				  (function initEditorLang() {
 				    if (!languageEl) return;
 				    const requested = new URLSearchParams(location.search).get('lang');
