@@ -18,7 +18,6 @@
 		  const utilLabelEl = el('utilLabel');
 		  const btnBleConnect = el('btnBleConnect');
 		  const btnBleRefresh = el('btnBleRefresh');
-		  const btnBleDisconnect = el('btnBleDisconnect');
 		  const btnBleUpload = el('btnBleUpload');
 		  const btnBleDownload = el('btnBleDownload');
 		  const btnRestoreFile = el('btnRestoreFile');
@@ -101,6 +100,7 @@
 
 	  // BLE state (must be defined before any initial UI render that checks connection state)
 	  let bleDevice = null;
+    let changingConnection = false;
   let bleIntentsChar = null;
   let bleInfoCtrlChar = null;
   let bleInfoSettingsChar = null;
@@ -692,7 +692,7 @@
 			    const lang = getUiLang();
 			    const t = UI_STRINGS[lang] || UI_STRINGS.en;
 			    try { document.documentElement.lang = lang; } catch {}
-			    if (titleTxt) titleTxt.textContent = t.title;
+			    if (titleTxt) titleTxt.textContent = t.title.replace(/^Smart\s*Rosary\s*[·—-]\s*/i, '');
 			    if (dataSourceTitle) dataSourceTitle.textContent = t.dataSource;
 			    if (entriesTitle) entriesTitle.textContent = t.entries;
 			    if (editorTitle) editorTitle.textContent = t.editor;
@@ -745,9 +745,8 @@
 		    const previewLvglHint = el('previewLvglHint');
 		    if (previewLvglHint) previewLvglHint.textContent = '';
 
-		    if (btnBleConnect) btnBleConnect.textContent = t.connect;
+		    updateConnectionAction();
 		    if (btnBleRefresh) btnBleRefresh.textContent = t.refresh;
-		    if (btnBleDisconnect) btnBleDisconnect.textContent = t.disconnect;
 		    if (btnBleUpload) btnBleUpload.textContent = t.upload;
 
 		    if (btnPrev) btnPrev.textContent = t.prev;
@@ -2014,7 +2013,7 @@
 			    const desiredScale = 2;
 			    const frameWidth = previewFrame?.clientWidth || (DEVICE_W * desiredScale);
 			    const fitScale = frameWidth / DEVICE_W;
-		    const scale = clamp(fitScale, 1, desiredScale);
+		    const scale = Math.min(fitScale, desiredScale);
 
 	    const dpr = window.devicePixelRatio || 1;
 	    previewCanvas.width = Math.round(DEVICE_W * dpr);
@@ -2250,12 +2249,19 @@
 		    return !!(bleDevice?.gatt?.connected && bleInfoCtrlChar && bleStatusChar);
 		  }
 
-			  function updateBleButtonsEnabled() {
-			    const connected = !!(bleDevice?.gatt?.connected);
-			    if (btnBleUpload) btnBleUpload.disabled = !isBleConnectedForUpload();
+			  function updateConnectionAction() {
+      if (!btnBleConnect) return;
+      const connected = !!bleDevice?.gatt?.connected;
+      const strings = UI_STRINGS[getUiLang()] || UI_STRINGS.en;
+      btnBleConnect.dataset.connected = String(connected);
+      btnBleConnect.textContent = connected ? strings.disconnect : strings.connect;
+      btnBleConnect.disabled = changingConnection || globalProgressActive;
+    }
+
+    function updateBleButtonsEnabled() {
+      if (btnBleUpload) btnBleUpload.disabled = !isBleConnectedForUpload();
 			    if (btnBleRefresh) btnBleRefresh.disabled = !isBleConnectedForDownload();
-			    if (btnBleConnect) btnBleConnect.disabled = connected;
-			    if (btnBleDisconnect) btnBleDisconnect.disabled = !connected;
+			    updateConnectionAction();
 			    updateSchedulerControls();
 			    const shouldMute = globalProgressActive;
 			    if (intentionsCardEl) intentionsCardEl.classList.toggle('muted-card', shouldMute);
@@ -2314,6 +2320,7 @@
 		        optionalServices: [SERVICE_UUID, 'device_information'],
 		      });
 	    } catch (e) {
+          if (e?.name === "NotFoundError") throw e;
 	      bleDevice = await navigator.bluetooth.requestDevice({
 	        acceptAllDevices: true,
 	        optionalServices: [SERVICE_UUID, 'device_information'],
@@ -2323,13 +2330,9 @@
 		      }
 		    }
 
-	    try { bleDevice.removeEventListener('gattserverdisconnected', resetBleConnectionState); } catch {}
-	    bleDevice.addEventListener('gattserverdisconnected', () => {
-	      resetBleConnectionState();
-	      setStatusKey('statusDisconnected', 'danger');
-	    });
-
-	    const gatt = await bleDevice.gatt.connect();
+	    bleDevice.removeEventListener('gattserverdisconnected', onDeviceDisconnected);
+      bleDevice.addEventListener('gattserverdisconnected', onDeviceDisconnected);
+      const gatt = await bleDevice.gatt.connect();
 	    const svc = await gatt.getPrimaryService(SERVICE_UUID);
 
 	    const consent = await helloAndAwaitConsent(svc);
@@ -2769,24 +2772,41 @@
 		      startBleIntentionsUpload();
 		    });
 		  }
-		  if (btnBleConnect) {
-		    btnBleConnect.addEventListener('click', async () => {
-		      try {
-		        if (bleDevice?.gatt?.connected) {
-		          setStatusKey('statusConnected', 'ok');
-		          return;
-		        }
-		        resetBleConnectionState();
-		        await connectBLEForIntentions();
-		        await startBleIntentionsDownload();
-			      } catch (e) {
-			        console.error(e);
-			        setStatusFromError(e, 'statusBleConnectFailed');
-			      }
-			    });
-			  }
+		  function onDeviceDisconnected(event) {
+      if (event.target !== bleDevice || bleDevice.gatt.connected) return;
+      resetBleConnectionState();
+      setStatusKey('statusDisconnected', '');
+    }
 
-		  if (btnBleRefresh) {
+    btnBleConnect?.addEventListener('click', async () => {
+      if (changingConnection || globalProgressActive) return;
+      const closing = !!bleDevice?.gatt?.connected;
+      changingConnection = true;
+      updateConnectionAction();
+      try {
+        if (closing) {
+          setStatusKey('statusDisconnecting', '');
+          bleDevice.gatt.disconnect();
+          resetBleConnectionState();
+        } else {
+          resetBleConnectionState();
+          await connectBLEForIntentions();
+          await startBleIntentionsDownload();
+        }
+      } catch (error) {
+        if (!closing) {
+          if (bleDevice?.gatt?.connected) bleDevice.gatt.disconnect();
+          resetBleConnectionState();
+        }
+        setStatusFromError(error, closing ? 'statusBleDisconnectFailed' : 'statusBleConnectFailed');
+      } finally {
+        changingConnection = false;
+        setGlobalProgress(null);
+        updateBleButtonsEnabled();
+      }
+    });
+
+    if (btnBleRefresh) {
 		    btnBleRefresh.addEventListener('click', async () => {
 		      try {
 		        await startBleIntentionsDownload();
@@ -2796,27 +2816,9 @@
 		    });
 		  }
 
-		  if (btnBleDisconnect) {
-		    btnBleDisconnect.addEventListener('click', () => {
-		      try {
-		        if (!bleDevice?.gatt?.connected) {
-		          resetBleConnectionState();
-		          setStatusKey('notConnected', '');
-		          return;
-		        }
-		        setStatusKey('statusDisconnecting', '');
-		        bleDevice.gatt.disconnect();
-		        // gattserverdisconnected handler will finalize UI state.
-			      } catch (e) {
-			        console.error(e);
-			        setStatusFromError(e, 'statusBleDisconnectFailed');
-			      }
-			    });
-			  }
-
 		  resetBleConnectionState();
 
-	  if (btnSaveJson) {
+    if (btnSaveJson) {
 	    btnSaveJson.addEventListener('click', () => {
 	      try {
 	        const json = JSON.stringify(exportIntentionsJson(), null, 2);

@@ -7,7 +7,7 @@ directly from `index.html` in Chrome with no backend.
 
 The planner shows title, start date, mystery set and part in columns on larger screens. On mobile, each entry uses the available width. Use the menu to jump between sections.
 
-The Smart Rosary logo opens the [dashboard](https://drlechk.github.io/smartrosary-dashboard/).
+The Smart Rosary logo opens the [product home page](https://drlechk.github.io/smartrosary/). The connection button switches between Connect and Disconnect according to the Bluetooth session. Refresh remains a separate action.
 
 ## What It Does
 
