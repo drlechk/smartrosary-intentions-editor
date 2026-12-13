@@ -1,0 +1,6 @@
+
+
+# Web build
+/node_modules/
+/dist/
+/.web-build-*/

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html data-site="intentions-editor" lang="pl">
   <head>
 	    <meta charset="utf-8" />
 		    <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -895,11 +895,14 @@
 	        .preset-row { grid-template-columns: 1fr; }
 	      }
 	    </style>
-	  </head>
+	    <link rel="stylesheet" href="design/base.css">
+  <script defer src="design/site.js"></script>
+</head>
 	  <body>
 	    <header class="header-with-lang">
 	      <h1 id="titleTxt">SmartRosary — Intencje</h1>
 	      <div class="header-controls">
+        <button id="sr-mode" type="button" hidden aria-label="Theme"></button>
 	        <button id="themeToggle" type="button" aria-pressed="false" title="Zmień motyw">Jasny</button>
 	        <select id="language" aria-label="Language">
 	          <option value="pl">PL</option>
