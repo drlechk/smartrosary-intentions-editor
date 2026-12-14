@@ -287,115 +287,116 @@
   </header>
 
   <main>
-			      <div class="card" id="overviewCard">
-				        <header><h2 id="dataSourceTitle">Podsumowanie</h2></header>
-			        <div class="content">
-				          <input type="file" id="fileInput" accept=".bin,.json,application/json" style="display:none" />
-				          <input id="numIntentions" type="number" value="0" disabled style="display:none" />
-				          <p class="hint" id="dataSourceHint" style="display:none"></p>
-				          <div class="overview-pills" aria-label="Device info">
-				            <span class="pill" id="pillDevice">Urządzenie: —</span>
-				            <span class="pill" id="pillFW">FW: —</span>
-				          </div>
-				          <div class="kpis" style="grid-template-columns:repeat(2,1fr); margin: 10px 0 10px;">
-				            <div class="kpi">
-				              <div class="label" id="entriesCountLabel">Entries</div>
-				              <div class="value" id="entriesCount">0</div>
-				            </div>
-			            <div class="kpi">
-			              <div class="label" id="utilLabel">Utilization</div>
-			              <div class="value" id="usagePercent">0% · 0 bytes</div>
-			            </div>
-			          </div>
-			          <div class="usage" style="margin-top:10px">
-			            <div class="usage-bar"><span id="usageFill"></span></div>
-			            <div class="usage-stats" id="usageStats" style="display:none"></div>
-			          </div>
-		          <div style="height:14px"></div>
-			          <h3 id="presetsTitle" style="margin:0 0 10px; font-size:16px; font-weight:700;">Presety intencji</h3>
-			          <div class="preset-row">
-			            <label for="intentionsPresetSelect" id="presetLabel">Preset</label>
-			            <select id="intentionsPresetSelect"></select>
-			            <button id="btnLoadPreset" class="secondary" type="button">Wczytaj preset</button>
-			          </div>
-			          <small class="hint" id="presetsHint">Wybierz preset, aby wczytać go do edytora.</small>
-		          <div style="height:14px"></div>
-			          <h3 id="backupRestoreTitle" style="margin:0 0 10px; font-size:16px; font-weight:700;">Backup &amp; Restore</h3>
-		          <div class="toolbar">
-		            <button id="btnDownload" type="button">Download partition.bin (20480 bytes)</button>
-		            <button id="btnSaveJson" class="secondary" type="button">Save intentions.json</button>
-		            <button id="btnRestoreFile" class="secondary" type="button">Restore...</button>
-		            <button id="btnBleUpload" type="button">Upload to device (BLE)</button>
-		          </div>
-		          <div class="hint" id="bleReqHint" style="display:none"></div>
-
-		          <div id="previewSettingsLangHint" style="display:none"></div>
-		          <div id="previewSettingsTitle" style="display:none"></div>
-		          <div id="previewLvglHint" style="display:none"></div>
-	        </div>
-	      </div>
-
-			      <div class="card" id="entriesCard">
-			        <header>
-              <h2 id="entriesTitle">Entries</h2>
-              <button id="btnAddEntry" type="button">Add Entry</button>
-            </header>
-			        <div class="content">
-		          <ul class="months" id="monthsList"></ul>
-		        </div>
-		      </div>
-
-			      <div class="card" id="editorCard">
-			        <header><h2 id="editorTitle">Editor</h2></header>
-				        <div class="content">
-		          <div class="row">
-			            <label for="title" id="entryTitleLabel">Title</label>
-		            <input id="title" type="text" />
-		          </div>
-		          <div class="row" style="margin-top:8px">
-			            <label for="desc" id="entryDescLabel">Description</label>
-		          </div>
-		          <textarea id="desc" placeholder="Multi-line description"></textarea>
-
-			          <div class="device-preview">
-			            <div class="row" style="justify-content: space-between; align-items: baseline;">
-			              <label id="previewLabel">Preview</label>
-			              <span class="pill" id="previewHint">—</span>
-			            </div>
-		            <div class="device-preview-row">
-		              <div class="device-preview-canvas">
-		                <div class="device-preview-frame" id="devicePreviewFrame">
-		                  <canvas id="devicePreview" width="240" height="240"></canvas>
-			                  <div id="deviceOverlay" class="device-overlay hidden" aria-hidden="true">
-			                    <div class="device-overlay-clip">
-			                      <div class="device-overlay-title" id="deviceOverlayTitle">Intencja</div>
-			                      <div class="device-overlay-ititle" id="deviceOverlayITitle">—</div>
-		                      <div class="device-overlay-desc-cont" id="deviceOverlayDescCont">
-		                        <div class="device-overlay-desc-text" id="deviceOverlayDesc"></div>
-		                      </div>
-		                    </div>
-		                  </div>
-		                </div>
-		              </div>
-		            </div>
-		          </div>
-
-		          <div style="height:10px"></div>
-		          <div style="margin-top:10px">
-		            <div class="row" style="justify-content: space-between;">
-		              <label for="hyphenAggression" id="wordBreakingLabel">Word breaking</label>
-		              <small class="muted" id="hyphenAggressionLabel">Medium</small>
-		            </div>
-		            <input id="hyphenAggression" type="range" min="0" max="100" step="1" value="45" />
-		            <small class="hint" id="wordBreakingHint">Left = conservative (fewer breaks), right = aggressive (more breaks).</small>
-		          </div>
-		          <div class="toolbar" style="margin-top:10px">
-		            <button id="btnSuggestBreaks" class="secondary" type="button">Suggest line breaks</button>
-		            <button id="btnClearBreaks" class="secondary" type="button">Remove line breaks</button>
-		          </div>
-				          <!-- Allow overflow is always enabled -->
-			        </div>
-			      </div>
+      <div class="card" id="overviewCard">
+        <header><h2 id="dataSourceTitle">Podsumowanie</h2></header>
+        <div class="content">
+          <div>
+            <input type="file" id="fileInput" accept=".bin,.json,application/json" style="display:none" />
+            <input id="numIntentions" type="number" value="0" disabled style="display:none" />
+            <p class="hint" id="dataSourceHint" style="display:none"></p>
+            <div class="overview-pills" aria-label="Device info">
+              <span class="pill" id="pillDevice">Urządzenie: —</span>
+              <span class="pill" id="pillFW">FW: —</span>
+            </div>
+            <div class="kpis" style="grid-template-columns:repeat(2,1fr); margin: 10px 0 10px;">
+              <div class="kpi">
+                <div class="label" id="entriesCountLabel">Entries</div>
+                <div class="value" id="entriesCount">0</div>
+              </div>
+              <div class="kpi">
+                <div class="label" id="utilLabel">Utilization</div>
+                <div class="value" id="usagePercent">0% · 0 bytes</div>
+              </div>
+            </div>
+            <div class="usage" style="margin-top:10px">
+              <div class="usage-bar"><span id="usageFill"></span></div>
+              <div class="usage-stats" id="usageStats" style="display:none"></div>
+            </div>
+          </div>
+          <div>
+            <h3 id="presetsTitle" style="margin:0 0 10px; font-size:16px; font-weight:700;">Presety intencji</h3>
+            <div class="preset-row">
+              <label for="intentionsPresetSelect" id="presetLabel">Preset</label>
+              <select id="intentionsPresetSelect"></select>
+              <button id="btnLoadPreset" class="secondary" type="button">Wczytaj preset</button>
+            </div>
+            <small class="hint" id="presetsHint">Wybierz preset, aby wczytać go do edytora.</small>
+          </div>
+          <div>
+            <h3 id="backupRestoreTitle" style="margin:0 0 10px; font-size:16px; font-weight:700;">Backup &amp; Restore</h3>
+            <div class="toolbar">
+              <button id="btnDownload" type="button">Download partition.bin (20480 bytes)</button>
+              <button id="btnSaveJson" class="secondary" type="button">Save intentions.json</button>
+              <button id="btnRestoreFile" class="secondary" type="button">Restore...</button>
+              <button id="btnBleUpload" type="button">Upload to device (BLE)</button>
+            </div>
+            <div class="hint" id="bleReqHint" style="display:none"></div>
+          </div>
+          <div id="previewSettingsLangHint" style="display:none"></div>
+          <div id="previewSettingsTitle" style="display:none"></div>
+          <div id="previewLvglHint" style="display:none"></div>
+        </div>
+      </div>
+      <div class="card" id="entriesCard">
+        <header>
+          <h2><button class="panel-toggle" type="button" id="entriesTitle" aria-controls="entriesBody" aria-expanded="false">Entries</button></h2>
+          <button id="btnAddEntry" type="button">Add Entry</button>
+        </header>
+        <div class="content" id="entriesBody" hidden>
+          <ul class="months" id="monthsList"></ul>
+          <p id="entriesEmpty" class="hint">Brak wpisów.</p>
+        </div>
+      </div>
+      <div class="card" id="editorCard">
+        <header><h2><button class="panel-toggle" type="button" id="editorTitle" aria-controls="editorBody" aria-expanded="false">Editor</button></h2></header>
+        <div class="content" id="editorBody" hidden>
+          <div class="entry-fields">
+            <div class="row">
+              <label for="title" id="entryTitleLabel">Title</label>
+              <input id="title" type="text" />
+            </div>
+            <div class="row" style="margin-top:8px">
+              <label for="desc" id="entryDescLabel">Description</label>
+            </div>
+            <textarea id="desc" placeholder="Multi-line description"></textarea>
+            <div style="margin-top:10px">
+              <div class="row" style="justify-content: space-between;">
+                <label for="hyphenAggression" id="wordBreakingLabel">Word breaking</label>
+                <small class="muted" id="hyphenAggressionLabel">Medium</small>
+              </div>
+              <input id="hyphenAggression" type="range" min="0" max="100" step="1" value="45" />
+              <small class="hint" id="wordBreakingHint">Left = conservative (fewer breaks), right = aggressive (more breaks).</small>
+            </div>
+            <div class="toolbar" style="margin-top:10px">
+              <button id="btnSuggestBreaks" class="secondary" type="button">Suggest line breaks</button>
+              <button id="btnClearBreaks" class="secondary" type="button">Remove line breaks</button>
+            </div>
+          </div>
+          <div class="device-preview">
+            <div class="row" style="justify-content: space-between; align-items: baseline;">
+              <label id="previewLabel">Preview</label>
+              <span class="pill" id="previewHint">—</span>
+            </div>
+            <div class="device-preview-row">
+              <div class="device-preview-canvas">
+                <div class="device-preview-frame" id="devicePreviewFrame">
+                  <canvas id="devicePreview" width="240" height="240"></canvas>
+                  <div id="deviceOverlay" class="device-overlay hidden" aria-hidden="true">
+                    <div class="device-overlay-clip">
+                      <div class="device-overlay-title" id="deviceOverlayTitle">Intencja</div>
+                      <div class="device-overlay-ititle" id="deviceOverlayITitle">—</div>
+                      <div class="device-overlay-desc-cont" id="deviceOverlayDescCont">
+                        <div class="device-overlay-desc-text" id="deviceOverlayDesc"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Allow overflow is always enabled -->
+        </div>
+      </div>
 
 			      <div class="card intentions-card" id="intentionsCard">
 			        <header><h2 id="intentionsTitle">Intentions Scheduler</h2></header>

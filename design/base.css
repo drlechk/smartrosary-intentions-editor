@@ -48,7 +48,7 @@ html[data-site] body :is(.card header,.kpi,.pill,.badge,.summary,.tools,.field-p
 }
 html[data-site] body :is(.hero h1,.sr-title){font:normal clamp(30px,4vw,48px)/1.08 Baskerville,Georgia,serif;letter-spacing:-.032em;color:var(--sr-ink)}
 html[data-site] body :is(.toolbar,.toolbar-status,.toolbar-device,.toolbar-bottom,.toolbar-top,#statusLine,#status,#globalStatus){background:transparent;color:var(--sr-ink);font-size:14px}
-html[data-site] body :is(.card,.panel,.header-with-lang,.toolbar,.header-controls,header,.rows,.sr-tabs) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color]),button:not(.danger,.uploadBtn,.primary,.nav-button,.nav-center-button,#sr-mode,#connectBtn)){
+html[data-site] body :is(.card,.panel,.header-with-lang,.toolbar,.header-controls,header,.rows,.sr-tabs) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color]),button:not(.panel-toggle,.danger,.uploadBtn,.primary,.nav-button,.nav-center-button,#sr-mode,#connectBtn)){
   background:var(--sr-card);color:var(--sr-ink);border:1px solid var(--sr-line);border-radius:10px;
   max-width:100%;min-height:40px;box-sizing:border-box;
 }
@@ -138,10 +138,10 @@ html[data-site] { scroll-padding-top:var(--toolbar-height,95px); }
 *, *::before, *::after { box-sizing:border-box; }
 /* The planner spans the workspace at every breakpoint. */
 html[data-site] main {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px;
+  display:grid; grid-template-columns:minmax(320px, .92fr) minmax(0,1.8fr); gap:18px;
   max-width:1180px; width:94%; padding:0; margin:20px auto; align-items:start;
 }
-html[data-site] #intentionsCard { grid-column:1/-1; }
+html[data-site] :is(#overviewCard,#intentionsCard) { grid-column:1/-1; }
 html[data-site] main .card { padding:0; }
 html[data-site] main .card.muted-card { opacity:.78; }
 html[data-site] main .card header {
@@ -197,13 +197,48 @@ html[data-site] .intentions-head { justify-content:space-between; }
 html[data-site] .intentions-head .intentions-copy { flex:1 1 420px; }
 html[data-site] .intentions-card p { margin:0; line-height:1.5; font-size:13px; }
 html[data-site] .intentions-actions button { flex:1 1 auto; padding:8px 12px; }
-@media(max-width:1120px){
-  html[data-site] main { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  html[data-site] #editorCard { grid-row:1/3; grid-column:2; }
+html[data-site] #overviewCard .content {
+  display:grid; grid-template-columns:1fr .95fr 1.15fr; align-items:start; gap:24px;
+}
+#overviewCard .content > div {min-width:0}
+#overviewCard .preset-row label {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+#overviewCard .toolbar {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+#overviewCard .toolbar button {overflow-wrap:anywhere; padding-inline:10px}
+html[data-site] main .card header h2:has(.panel-toggle) {flex:1; margin:0}
+html[data-site] main .panel-toggle {
+  background:none; color:inherit; border:0; box-shadow:none; width:100%; min-height:44px;
+  padding:0; display:flex; align-items:center; gap:12px; font:inherit; letter-spacing:inherit;
+  text-align:start; scroll-margin-top:100px;
+}
+.panel-toggle::before {
+  content:""; width:9px; height:9px; border:solid var(--sr-blue); border-width:0 2px 2px 0;
+  transform:rotate(-45deg); margin-inline:3px; flex:none;
+}
+.panel-toggle[aria-expanded=true]::before {transform:rotate(45deg) translate(-2px,-2px)}
+html[data-site] main .card header:has([aria-expanded=false]) {border-bottom:0}
+html[data-site] #editorBody:not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); align-items:start; gap:18px;
+}
+#editorBody .entry-fields, #editorBody .device-preview {min-width:0; margin:0}
+#editorBody .toolbar {display:flex;flex-wrap:wrap}
+#editorBody .toolbar button {flex-basis:120px; padding-inline:8px}
+#editorBody #hyphenAggression {width:100%}
+#editorBody #desc {min-height:130px}
+@media(max-width:1050px){
+  html[data-site] #overviewCard .content {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  #overviewCard .content > div:nth-child(3) {grid-column:1/-1}
+  #overviewCard .toolbar {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:791px) and (max-width:980px), (max-width:640px) {
+  html[data-site] #editorBody:not([hidden]) {grid-template-columns:minmax(0,1fr)}
+  html[data-site] #devicePreviewFrame {max-width:320px}
+}
+@media(max-width:700px){
+  html[data-site] #overviewCard .content {grid-template-columns:minmax(0,1fr)}
+  #overviewCard .toolbar {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:790px){
   html[data-site] main { grid-template-columns:minmax(0,1fr); margin:14px auto; gap:14px; }
-  html[data-site] #editorCard { grid-area:auto; }
   html[data-site] .card .content { padding:12px; }
   html[data-site] main .card header { min-height:54px; padding:10px 12px; }
   html[data-site] #monthsList li { padding:4px 4px 4px 12px; }
@@ -438,8 +473,8 @@ html[data-site] body header.sr-mast #language {margin:0; min-width:0}
 
 html[data-site] main .card {overflow:hidden}
 html[data-site] main .card > header {box-shadow:none; margin:0}
-html[data-site] #entriesCard:not(:has(#monthsList li)) > header {border-bottom:0}
-html[data-site] #entriesCard:not(:has(#monthsList li)) > .content {display:none}
+#entriesEmpty {padding:16px; margin:0}
+#monthsList:not(:empty) + #entriesEmpty {display:none}
 html[data-site] #entriesCard #btnAddEntry {background:var(--sr-blue); color:var(--sr-on); margin:0}
 html[data-site] body .sr-messages {width:94%; max-width:1180px; margin:0 auto 20px}
 

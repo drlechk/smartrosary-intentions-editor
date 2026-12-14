@@ -109,6 +109,34 @@
 	  let overviewDeviceName = null;
 	  let overviewFirmware = null;
 
+  // Opening a local file or preset also enables the offline editing workflow.
+  function setPanelOpen(button, open) {
+    const body = el(button.getAttribute('aria-controls'));
+    body.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open && button === editorTitle) scheduleDevicePreview();
+  }
+
+  function showWorkspace(open) {
+    setPanelOpen(entriesTitle, open);
+    setPanelOpen(editorTitle, open);
+  }
+
+  const panelButtons = [entriesTitle, editorTitle];
+  for (const button of panelButtons) {
+    button.addEventListener('click', () => setPanelOpen(button, button.getAttribute('aria-expanded') !== 'true'));
+  }
+  function openLinkedPanel(hash) {
+    const target = panelButtons.find(button => '#' + button.id === hash);
+    if (target) setPanelOpen(target, true);
+  }
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('.sr-jump a');
+    if (link) openLinkedPanel(link.hash);
+  });
+  window.addEventListener('hashchange', () => openLinkedPanel(location.hash));
+  if (location.hash) requestAnimationFrame(() => openLinkedPanel(location.hash));
+
   // LVGL scales both axes from the short side. The description stays centred.
   let previewShape = 'round';
   const longSide = 240 * 448 / 368;
@@ -282,6 +310,7 @@
 		      download: 'Pobierz z urządzenia (BLE)',
 		      prev: 'Poprzedni',
 		      next: 'Następny',
+		      entriesEmpty: 'Brak wpisów.',
 		      addEntry: 'Dodaj wpis',
 		      fillFromTitles: 'Uzupełnij z tytułów',
 		      downloadBin: 'Zapisz partition.bin',
@@ -413,6 +442,7 @@
 		      download: 'Download from device (BLE)',
 		      prev: 'Prev',
 		      next: 'Next',
+		      entriesEmpty: 'No entries yet.',
 		      addEntry: 'Add Entry',
 		      fillFromTitles: 'Fill from Titles',
 		      downloadBin: 'Save partition.bin',
@@ -541,6 +571,7 @@
               download: "Lire depuis l’appareil (BLE)",
               prev: "Précédent",
               next: "Suivant",
+              entriesEmpty: 'Aucune entrée pour le moment.',
               addEntry: "Ajouter",
               fillFromTitles: "Remplir avec les titres",
               downloadBin: "Enregistrer partition.bin",
@@ -666,6 +697,7 @@
               download: "Descargar del dispositivo (BLE)",
               prev: "Anterior",
               next: "Siguiente",
+              entriesEmpty: 'Todavía no hay entradas.',
               addEntry: "Añadir",
               fillFromTitles: "Rellenar con los títulos",
               downloadBin: "Guardar partition.bin",
@@ -791,6 +823,7 @@
               download: "Receber do dispositivo (BLE)",
               prev: "Anterior",
               next: "Seguinte",
+              entriesEmpty: 'Ainda não há registos.',
               addEntry: "Adicionar",
               fillFromTitles: "Preencher com os títulos",
               downloadBin: "Guardar partition.bin",
@@ -919,6 +952,7 @@
 		      download: 'Vom Gerät laden (BLE)',
 		      prev: 'Zurück',
 		      next: 'Weiter',
+		      entriesEmpty: 'Noch keine Einträge.',
 		      addEntry: 'Eintrag hinzufügen',
 		      fillFromTitles: 'Aus Titeln füllen',
 		      downloadBin: 'partition.bin speichern',
@@ -1073,6 +1107,7 @@
 			    if (titleTxt) titleTxt.textContent = t.title.replace(/^Smart\s*Rosary\s*[·—-]\s*/i, '');
 			    if (dataSourceTitle) dataSourceTitle.textContent = t.dataSource;
 			    if (entriesTitle) entriesTitle.textContent = t.entries;
+        el('entriesEmpty').textContent = t.entriesEmpty;
 			    if (editorTitle) editorTitle.textContent = t.editor;
 		    if (intentionsTitleEl) intentionsTitleEl.textContent = t.intentionsTitle;
 		    if (intentionsIntroEl) intentionsIntroEl.textContent = t.intentionsIntro;
@@ -1272,6 +1307,7 @@
 	      li.appendChild(actions);
 	      if (i === currentIndex) li.classList.add('active');
 	      li.addEventListener('click', () => {
+        setPanelOpen(editorTitle, true);
 	        currentIndex = i;
 	        updateDetailPanel();
 	        renderMonthsList();
@@ -1279,6 +1315,7 @@
 	      btnUp.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); moveEntry(i, i - 1); });
 	      btnDown.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); moveEntry(i, i + 1); });
 	      btnEdit.addEventListener('click', (ev) => {
+        setPanelOpen(editorTitle, true);
 	        ev.preventDefault();
 	        ev.stopPropagation();
 	        currentIndex = i;
@@ -1748,6 +1785,7 @@
 			    updateUIFromModel();
 			    clearSchedulerDirty();
 			    setStatusKey('statusLoaded', 'ok', { label: label || 'intentions.json' });
+        showWorkspace(true);
 			  }
 
 		  function handleBuffer(buf, label) {
@@ -1840,6 +1878,7 @@
 		  if (btnNext) btnNext.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = Math.min(model.numIntentions - 1, currentIndex + 1); updateDetailPanel(); renderMonthsList(); });
 
 		  btnAddEntry.addEventListener('click', () => {
+        showWorkspace(true);
 		    updateFromDetailPanel();
 		    const max = 64;
 		    if (model.numIntentions >= max) {
@@ -2262,6 +2301,7 @@
 			  }
 
 		  function resetBleConnectionState() {
+        if (bleInfoCtrlChar) showWorkspace(false);
         bleInfoSettingsChar = null;
         setPreviewShape('round');
 		    bleIntentsChar = null;
@@ -2787,6 +2827,8 @@
         } else {
           resetBleConnectionState();
           await connectBLEForIntentions();
+          if (!bleDevice?.gatt?.connected || !bleInfoCtrlChar) return;
+          showWorkspace(true);
           await startBleIntentionsDownload();
         }
       } catch (error) {

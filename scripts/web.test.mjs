@@ -145,3 +145,13 @@ test('connected Waveshare previews use the centred rectangular LVGL area', async
   assert.equal(suggest(words,'de',0,measure,true),words);
   assert.notEqual(suggest(words,'de',0,measure),words);
 });
+
+test('editing panels start collapsed and keyboard controls reference their own content', () => {
+  const page = readFileSync('dist/index.html','utf8');
+  for (const name of ['entries', 'editor']) {
+    assert.ok(page.includes(`id="${name}Title" aria-controls="${name}Body" aria-expanded="false"`));
+    assert.ok(page.includes(`id="${name}Body" hidden`));
+  }
+  assert.ok(page.indexOf('id="overviewCard"') < page.indexOf('id="entriesCard"'));
+  assert.ok(page.indexOf('id="entriesCard"') < page.indexOf('id="editorCard"'));
+});
