@@ -1,5 +1,8 @@
 # SmartRosary Intentions Editor
 
+> [!NOTE]
+> The [Intentions Editor is now built into the SmartRosary Dashboard](https://drlechk.github.io/smartrosary-dashboard/#intentionsEditorTitle). Open **Intentions** to find it directly below the Intentions Scheduler. The editor uses the dashboard’s Bluetooth connection. The standalone version remains available.
+
 Browser-only editor for SmartRosary intention NVS partition binaries. It runs
 directly from `index.html` in Chrome with no backend.
 
