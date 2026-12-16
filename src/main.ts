@@ -1,3 +1,4 @@
+import './project-links';
 import { suggest, previewShape } from './line-breaks';
 import './browser-hint';
 import './language-links';
