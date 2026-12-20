@@ -138,6 +138,7 @@
   if (location.hash) requestAnimationFrame(() => openLinkedPanel(location.hash));
 
   // LVGL scales both axes from the short side. The description stays centred.
+  let previewHardware;
   let previewShape = 'round';
   const longSide = 240 * 448 / 368;
   function setPreviewShape(shape) {
@@ -1091,6 +1092,7 @@
 		    }
 		    try {
 		      const pkg = JSON.parse(JSON.stringify(preset.package));
+          if (preset.layouts?.[previewHardware]) pkg.descs = [...preset.layouts[previewHardware]];
 		      const label = preset.label || preset.id;
 		      loadIntentionsFromObject(pkg, label);
 		      setStatusKey('statusPresetLoaded', 'ok', { label });
@@ -2303,6 +2305,7 @@
 		  function resetBleConnectionState() {
         if (bleInfoCtrlChar) showWorkspace(false);
         bleInfoSettingsChar = null;
+        previewHardware = null;
         setPreviewShape('round');
 		    bleIntentsChar = null;
 		    bleInfoCtrlChar = null;
@@ -2403,6 +2406,7 @@
           readDeviceInformation()
             .then(({ deviceName, firmware, hardwareId }) => {
               if (session !== bleInfoSettingsChar || !bleDevice?.gatt?.connected) return;
+              previewHardware = hardwareId;
               setPreviewShape(window.previewShape(hardwareId));
 		          if (deviceName) overviewDeviceName = deviceName;
 		          if (firmware) {

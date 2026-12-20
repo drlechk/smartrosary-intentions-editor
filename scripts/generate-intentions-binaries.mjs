@@ -106,7 +106,18 @@ for (const pkg of readInstallablePackages()) {
 
   const filename = pkg.filename || `nvs-intentions-${id}.bin`;
   fs.writeFileSync(path.join(outputDir, filename), bytes);
+  const profiles={};
+  for (const hardware of fs.readdirSync(path.join(intentionsRoot,'profiles'))) {
+    const variant=JSON.parse(fs.readFileSync(path.join(intentionsRoot,'profiles',hardware,id+'.json')));
+    const binary=globalThis.NVS.buildIntentionsBin(variant);
+    const result=globalThis.NVS.parseIntentions(binary);
+    assertEqualArray(result.descs.slice(0,expectedCount),variant.descs,id);
+    fs.mkdirSync(path.join(outputDir,hardware),{recursive:true});
+    fs.writeFileSync(path.join(outputDir,hardware,filename),binary);
+    profiles[hardware]='intentions/'+hardware+'/'+filename;
+  }
   manifestItems.push({
+    profiles,
     id,
     label: pkg.label || id,
     type: pkg.sourceType === "intention" ? "intention" : "package",

@@ -54,6 +54,8 @@ const presets = [
   }),
 ].sort((a, b) => String(a.label).localeCompare(String(b.label), "pl"));
 
+const {items}=JSON.parse(fs.readFileSync(path.join(intentionsRoot,'intentions-data.json'),'utf8'));
+for(const preset of presets) preset.layouts=items.find(item=>item.id===preset.id)?.layouts;
 const source = `// Generated from smartrosary-intentions/intentions/*.json and packages/*.json. Do not edit manually.
 window.SmartRosaryIntentionsPresets = ${JSON.stringify(presets, null, 2)};
 `;
