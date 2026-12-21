@@ -240,14 +240,9 @@
 	      .device-preview-row { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
 	      .device-preview-canvas { display: grid; place-items: center; }
 	      .device-preview-frame { position: relative; width: min(100%, calc(240px * var(--preview-scale, 2))); aspect-ratio: 1 / 1; --desc-line-height: calc(18px * var(--preview-scale, 2)); }
-	      .device-preview-frame canvas { background: transparent; border-radius: 12px; display: block; width: 100%; height: 100%; }
-	      .device-overlay { position: absolute; inset: 0; pointer-events: none; }
-	      .device-overlay-clip { position: absolute; inset: 0; clip-path: circle(50% at 50% 50%); }
-	      .device-overlay-title { position: absolute; left: 50%; top: calc(20px * var(--preview-scale, 2)); transform: translateX(-50%); font-weight: 600; font-size: calc(20px * var(--preview-scale, 2)); color: #3b82f6; text-align: center; white-space: nowrap; }
-	      .device-overlay-ititle { position: absolute; left: 50%; top: calc(48px * var(--preview-scale, 2)); transform: translateX(-50%); font-weight: 500; font-size: calc(16px * var(--preview-scale, 2)); color: #999999; text-align: center; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
-	      .device-overlay-desc-cont { position: absolute; left: calc(2px * var(--preview-scale, 2)); top: calc(71px * var(--preview-scale, 2)); width: calc(236px * var(--preview-scale, 2)); height: calc(146px * var(--preview-scale, 2)); overflow-y: auto; overflow-x: hidden; pointer-events: auto; }
-	      .device-overlay-desc-text { font-weight: 400; font-size: calc(16px * var(--preview-scale, 2)); line-height: var(--desc-line-height); color: #e5e7eb; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
-		      .device-preview-controls { display: grid; gap: 10px; align-content: start; }
+	      #devicePreviewFrame {border-radius:50%;isolation:isolate}
+          #devicePreviewFrame:is([data-shape=portrait],[data-shape=landscape]){border-radius:10%}
+          .device-preview-controls { display: grid; gap: 10px; align-content: start; }
 		      .device-preview-controls .row { gap: 10px; }
 		      .device-preview-controls input[type="range"] { width: 100%; }
 		      /* Preview settings card uses full-width sliders */
@@ -262,6 +257,7 @@
 	      }
 	    </style>
 	    <link rel="stylesheet" href="design/base.css">
+  <script src="design/intention-reader.js"></script>
   <script defer src="design/site.js"></script>
 </head>
 	  <body>
@@ -380,16 +376,7 @@
             <div class="device-preview-row">
               <div class="device-preview-canvas">
                 <div class="device-preview-frame" id="devicePreviewFrame">
-                  <canvas id="devicePreview" width="240" height="240"></canvas>
-                  <div id="deviceOverlay" class="device-overlay hidden" aria-hidden="true">
-                    <div class="device-overlay-clip">
-                      <div class="device-overlay-title" id="deviceOverlayTitle">Intencja</div>
-                      <div class="device-overlay-ititle" id="deviceOverlayITitle">—</div>
-                      <div class="device-overlay-desc-cont" id="deviceOverlayDescCont">
-                        <div class="device-overlay-desc-text" id="deviceOverlayDesc"></div>
-                      </div>
-                    </div>
-                  </div>
+                  <div id="deviceReader"></div>
                 </div>
               </div>
             </div>

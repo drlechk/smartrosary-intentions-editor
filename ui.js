@@ -41,12 +41,8 @@
 	  const btnSyncFromTitles = el('btnSyncFromTitles');
 	  const usageFill = el('usageFill');
 	  const usageStats = el('usageStats');
-	  const previewCanvas = el('devicePreview');
-	  const previewFrame = el('devicePreviewFrame');
-	  const deviceOverlay = el('deviceOverlay');
-	  const deviceOverlayITitle = el('deviceOverlayITitle');
-	  const deviceOverlayDescCont = el('deviceOverlayDescCont');
-	  const deviceOverlayDesc = el('deviceOverlayDesc');
+	  const previewCanvas = document.createElement('canvas');
+    const previewFrame = el('devicePreviewFrame');
 	  const previewHint = el('previewHint');
 	  const previewScrollWrap = el('previewScrollWrap');
 	  const previewScroll = el('previewScroll');
@@ -90,7 +86,6 @@
 			  let editorLang = 'pl';
 			  let hyphenAggressionValue = 45;
 			  let suppressDescSourceUpdate = false;
-			  let lastOverlayKey = '';
 			  let schedulerDirty = false;
 			  let globalProgressActive = false;
 
@@ -140,23 +135,14 @@
   // LVGL scales both axes from the short side. The description stays centred.
   let previewHardware;
   let previewShape = 'round';
-  const longSide = 240 * 448 / 368;
+
   function setPreviewShape(shape) {
-    if (shape === previewShape) return;
+
     previewShape = shape;
     if (previewFrame) previewFrame.dataset.shape = shape;
     scheduleDevicePreview();
   }
-  const CIRCLE_CX = 120;
-  const CIRCLE_CY = 120;
-  const CIRCLE_R = 120;
-  const LV_TITLE_Y = 20; // top-mid label
-  const LV_ITITLE_Y = 48; // intention title
-  const DESC_LINE_HEIGHT = 18;
-  const DESC_CONTAINER_HEIGHT = 146;
   const FONT_STACK = 'Montserrat, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  const FONT_TITLE = `600 20px ${FONT_STACK}`;
-  const FONT_ITITLE = `500 16px ${FONT_STACK}`;
   const FONT_DESC = `400 16px ${FONT_STACK}`;
 
   let fontsLoaded = false;
@@ -303,7 +289,6 @@
 			      entryDescLabel: 'Opis',
 			      entryDescPlaceholder: 'Opis (wiele linii)',
 			      previewLabel: 'Podgląd',
-			      deviceOverlayTitle: 'Intencja',
 		      connect: 'Połącz',
 		      refresh: 'Odśwież',
 		      disconnect: 'Rozłącz',
@@ -435,7 +420,6 @@
 			      entryDescLabel: 'Description',
 			      entryDescPlaceholder: 'Multi-line description',
 			      previewLabel: 'Preview',
-			      deviceOverlayTitle: 'Intention',
 		      connect: 'Connect',
 		      refresh: 'Refresh',
 		      disconnect: 'Disconnect',
@@ -564,7 +548,6 @@
               entryDescLabel: "Description",
               entryDescPlaceholder: "Description sur plusieurs lignes",
               previewLabel: "Aperçu",
-              deviceOverlayTitle: "Intention",
               connect: "Connecter",
               refresh: "Actualiser",
               disconnect: "Déconnecter",
@@ -690,7 +673,6 @@
               entryDescLabel: "Descripción",
               entryDescPlaceholder: "Descripción en varias líneas",
               previewLabel: "Vista previa",
-              deviceOverlayTitle: "Intención",
               connect: "Conectar",
               refresh: "Actualizar",
               disconnect: "Desconectar",
@@ -816,7 +798,6 @@
               entryDescLabel: "Descrição",
               entryDescPlaceholder: "Descrição em várias linhas",
               previewLabel: "Pré-visualização",
-              deviceOverlayTitle: "Intenção",
               connect: "Ligar",
               refresh: "Atualizar",
               disconnect: "Desligar",
@@ -945,7 +926,6 @@
 			      entryDescLabel: 'Beschreibung',
 			      entryDescPlaceholder: 'Mehrzeilige Beschreibung',
 			      previewLabel: 'Vorschau',
-			      deviceOverlayTitle: 'Anliegen',
 		      connect: 'Verbinden',
 		      refresh: 'Aktualisieren',
 		      disconnect: 'Trennen',
@@ -1149,8 +1129,6 @@
 		    if (descEl && t.entryDescPlaceholder) descEl.placeholder = t.entryDescPlaceholder;
 		    const previewLabel = el('previewLabel');
 		    if (previewLabel) previewLabel.textContent = t.previewLabel || 'Preview';
-		    const deviceOverlayTitle = el('deviceOverlayTitle');
-		    if (deviceOverlayTitle) deviceOverlayTitle.textContent = t.deviceOverlayTitle || 'Intention';
 		    const allowOverflowTitle = el('allowOverflowTitle');
 		    if (allowOverflowTitle) allowOverflowTitle.textContent = t.allowOverflowTitle;
 		    const allowOverflowHint = el('allowOverflowHint');
@@ -1503,6 +1481,7 @@
   }
 
   function markSchedulerDirty() {
+    scheduleDevicePreview();
     schedulerDirty = true;
     updateSchedulerControls();
   }
@@ -1535,6 +1514,7 @@
   }
 
   function renderSchedulerTable() {
+    scheduleDevicePreview();
     if (!intentionsTbody) return;
     intentionsTbody.innerHTML = '';
     const strings = UI_STRINGS[getUiLang()] || UI_STRINGS.en;
@@ -1745,6 +1725,7 @@
       selectSet.addEventListener('change', () => {
         entry.set = Number(selectSet.value) || 0;
         model.schedSets[entry.index] = entry.set;
+        if (entry.index === currentIndex) scheduleDevicePreview();
         markSchedulerDirty();
         updateDisplays();
       });
@@ -1752,6 +1733,7 @@
       selectPart.addEventListener('change', () => {
         entry.part = Number(selectPart.value) || 0;
         model.schedParts[entry.index] = entry.part;
+        if (entry.index === currentIndex) scheduleDevicePreview();
         markSchedulerDirty();
         updateDisplays();
       });
@@ -2010,165 +1992,20 @@
 	    return ctx.measureText(text).width || 0;
 	  }
 
-	  function clampSingleLineToWidth(ctx, text, font, maxWidth) {
-	    const raw = String(text ?? '');
-	    const s = raw.replace(/\r\n?/g, '\n').replace(/\n/g, ' ').replace(/\t/g, ' ');
-	    if (!s.trim()) return { text: '', capped: raw.length > 0 };
-	    ctx.save();
-	    ctx.font = font;
-	    const w = measureText(ctx, s);
-	    if (w <= maxWidth) {
-	      ctx.restore();
-	      return { text: s, capped: raw !== s };
-	    }
-	    const ellipsis = '…';
-	    const ellW = measureText(ctx, ellipsis);
-	    if (ellW > maxWidth) {
-	      ctx.restore();
-	      return { text: '', capped: true };
-	    }
-	    const chars = Array.from(s);
-	    let lo = 0;
-	    let hi = chars.length;
-	    while (lo < hi) {
-	      const mid = Math.ceil((lo + hi) / 2);
-	      const candidate = chars.slice(0, mid).join('') + ellipsis;
-	      if (measureText(ctx, candidate) <= maxWidth) lo = mid;
-	      else hi = mid - 1;
-	    }
-	    const out = chars.slice(0, Math.max(0, lo)).join('') + ellipsis;
-	    ctx.restore();
-	    return { text: out, capped: true };
-	  }
-
-	  function maxItitleWidthPx(marginPx) {
-      if (previewShape !== 'round') return 236 - 2 * marginPx;
-	    const lineHeight = 16;
-	    const yMid = LV_ITITLE_Y + Math.round(lineHeight / 2);
-	    return computeAllowedWidthForLine(yMid, marginPx, lineHeight);
-	  }
-
-	  function updateActiveEntryTitleInList(title) {
-	    const node = monthsListEl?.querySelector('li.active .entry-title');
-	    if (node) node.textContent = title;
-	  }
-
-	  function enforceCurrentTitleCap(ctx) {
-	    if (!titleEl) return { capped: false, title: '' };
-	    const marginPx = getBorderClearancePx();
-	    const maxWidth = maxItitleWidthPx(marginPx);
-	    const { text: cappedTitle, capped } = clampSingleLineToWidth(ctx, titleEl.value, FONT_ITITLE, maxWidth);
-	    if (titleEl.value !== cappedTitle) titleEl.value = cappedTitle;
-	    if (model.titles[currentIndex] !== cappedTitle) model.titles[currentIndex] = cappedTitle;
-	    updateActiveEntryTitleInList(cappedTitle || tr('entryFallback', { n: currentIndex + 1 }));
-	    return { capped, title: cappedTitle };
-	  }
-
-	  function computeAllowedWidthAtY(y, marginPx) {
-	    const r = Math.max(0, CIRCLE_R - marginPx);
-	    const dy = y - CIRCLE_CY;
-	    if (Math.abs(dy) >= r) return 0;
-    const half = Math.sqrt((r * r) - (dy * dy));
-    return 2 * half;
-  }
-
-	  function computeAllowedWidthForLine(yMid, marginPx, lineHeight) {
-	    // The clip mask is a circle, but glyphs have vertical extent around the baseline.
-	    // Use the most restrictive width across the likely glyph span to avoid edge-clipping
-	    // that can make word parts appear "missing".
-    const halfSpan = Math.max(6, Math.round(lineHeight * 0.45));
-    const w0 = computeAllowedWidthAtY(yMid, marginPx);
-    const w1 = computeAllowedWidthAtY(yMid - halfSpan, marginPx);
-    const w2 = computeAllowedWidthAtY(yMid + halfSpan, marginPx);
-    return Math.min(w0, w1, w2);
-  }
-
 	  function renderDevicePreview() {
-			    if (!previewCanvas) return;
-			    const rectangular = previewShape !== 'round';
-          const DEVICE_W = previewShape === 'landscape' ? longSide : 240;
-          const DEVICE_H = previewShape === 'portrait' ? longSide : 240;
-          const desiredScale = 2;
-			    const frameWidth = previewFrame?.clientWidth || (DEVICE_W * desiredScale);
-			    const fitScale = frameWidth / DEVICE_W;
-		    const scale = fitScale;
-
-	    const dpr = window.devicePixelRatio || 1;
-	    previewCanvas.width = Math.round(DEVICE_W * dpr);
-	    previewCanvas.height = Math.round(DEVICE_H * dpr);
-	    if (previewFrame) previewFrame.style.setProperty('--preview-scale', String(scale));
-
-	    const ctx = previewCanvas.getContext('2d');
-	    if (!ctx) return;
-	    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-	    ctx.clearRect(0, 0, DEVICE_W, DEVICE_H);
-
-	    // Clip to round screen (keep outside transparent to avoid a square "bezel")
-	    ctx.save();
-	    ctx.beginPath();
-	    if (rectangular) ctx.roundRect(0, 0, DEVICE_W, DEVICE_H, 26);
-      else ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R, 0, Math.PI * 2);
-	    ctx.closePath();
-	    ctx.clip();
-
-	    // Screen background
-	    ctx.fillStyle = '#000000';
-	    ctx.fillRect(0, 0, DEVICE_W, DEVICE_H);
-
-		    // No vignette/gradient: keep solid black background.
-
-		    // Text is rendered via HTML overlay (closer to LVGL alignment and enables desc scrolling).
-		    // A disconnect or a smaller display must not truncate an existing entry.
-        const { capped: ititleCapped, text: cappedItitle } = clampSingleLineToWidth(
-          ctx, titleEl.value, FONT_ITITLE, maxItitleWidthPx(getBorderClearancePx()));
-		    const ititle = cappedItitle || (model.titles[currentIndex] || '');
-
-		    // Description (render as provided; line breaks are meaningful)
-		    const descRaw = getDescTextForPreview().replace(/\r\n?/g, '\n').trimEnd();
-		    const descLinesAll = descRaw ? descRaw.split('\n') : [''];
-		    const lineHeight = DESC_LINE_HEIGHT;
-	    ctx.font = FONT_DESC;
-
-	    const maxVisibleLines = Math.max(1, Math.floor(DESC_CONTAINER_HEIGHT / lineHeight));
-	    const clippedByCount = descLinesAll.length > maxVisibleLines;
-
-	    // LVGL-style scroll container preview:
-	    // - header/title are fixed
-		    if (previewScrollWrap) previewScrollWrap.classList.toggle('hidden', true);
-		    if (deviceOverlay) deviceOverlay.classList.toggle('hidden', false);
-		    if (deviceOverlayITitle) deviceOverlayITitle.textContent = ititle || '—';
-		    if (deviceOverlayITitle) deviceOverlayITitle.style.color = ititleCapped ? '#ef4444' : '';
-		    if (deviceOverlayDesc) deviceOverlayDesc.textContent = descRaw || '';
-			    if (deviceOverlayDescCont) deviceOverlayDescCont.style.overflowY = 'auto';
-			    const overlayKey = `1::${currentIndex}::${descRaw}`;
-	    if (deviceOverlayDescCont && overlayKey !== lastOverlayKey) deviceOverlayDescCont.scrollTop = 0;
-	    lastOverlayKey = overlayKey;
-
-		    const notes = [];
-		    if (clippedByCount) notes.push(tr('previewOverflowScroll'));
-			    setPreviewHint(
-			      notes.length ? notes.join(' · ') : formatPreviewLineCount(descLinesAll.length),
-			      notes.length ? 'danger' : ''
-			    );
-
-	    ctx.restore();
-
-	    // Border ring
-	    ctx.save();
-	    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-	    ctx.lineWidth = 2;
-	    ctx.beginPath();
-	    if (rectangular) ctx.roundRect(1, 1, DEVICE_W - 2, DEVICE_H - 2, 25);
-      else ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R - 1, 0, Math.PI * 2);
-	    ctx.stroke();
-	    ctx.restore();
-		  }
+    const stats = window.renderIntentionReader(el('deviceReader'), {
+      index: currentIndex, title: titleEl.value, desc: getDescTextForPreview(),
+      shape: previewHardware === 'esp32-s3-touch-amoled-1-75' ? 'amoled' : previewShape,
+      set: model.schedSets?.[currentIndex], part: model.schedParts?.[currentIndex], lang: getUiLang()
+    });
+    setPreviewHint(stats.overflow ? tr('previewOverflowScroll') : formatPreviewLineCount(stats.lines));
+  }
 
   function scheduleDevicePreview() {
-    if (!previewCanvas) return;
+    if (!el('deviceReader')) return;
     clearTimeout(devicePreviewTimer);
     devicePreviewTimer = setTimeout(() => {
-      try { renderDevicePreview(); } catch { /* ignore */ }
+      renderDevicePreview();
     }, 60);
   }
 
@@ -2241,10 +2078,6 @@
 	  // Recompute preview on edits
 	  if (iSEl) iSEl.addEventListener('input', schedulePreviewUsage);
   titleEl.addEventListener('input', () => {
-    try {
-      const ctx = previewCanvas?.getContext('2d');
-      if (ctx) enforceCurrentTitleCap(ctx);
-    } catch { /* ignore */ }
     schedulePreviewUsage();
     scheduleDevicePreview();
   });
