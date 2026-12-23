@@ -340,6 +340,10 @@
           <button id="btnAddEntry" type="button">Add Entry</button>
         </header>
         <div class="content" id="entriesBody" hidden>
+          <label class="intentions-auto" data-expiry-control hidden>
+            <input type="checkbox" role="switch" data-hide-expired>
+            <span data-expiry-label></span>
+          </label>
           <ul class="months" id="monthsList"></ul>
           <p id="entriesEmpty" class="hint">Brak wpisów.</p>
         </div>
@@ -402,7 +406,12 @@
 			            <input type="checkbox" id="intentionsAuto" disabled>
 			            <span id="intentionsAutoLabel">Enable automatic selection based on start dates</span>
 			          </label>
-			          <p class="muted intentions-hint" id="intentionsHint"></p>
+			          <label class="intentions-auto" data-expiry-control hidden>
+            <input type="checkbox" role="switch" data-hide-expired>
+            <span data-expiry-label></span>
+          </label>
+          <p class="muted intentions-hint" id="expiryHint" hidden></p>
+          <p class="muted intentions-hint" id="intentionsHint"></p>
 			          <div class="intentions-table-wrap">
 			            <table id="intentionsTable">
 			              <thead>
@@ -445,6 +454,7 @@
     <script src="nvs.js"></script>
     <script src="intentions-presets.js"></script>
     <script src="firmware-update.js"></script>
+    <script src="design/intentions-expiry.js"></script>
     <script src="ui.js"></script>
   </body>
   </html>

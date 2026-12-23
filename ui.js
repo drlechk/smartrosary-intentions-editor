@@ -77,6 +77,8 @@
 	    descsSource: [],
 	    schedAuto: false,
 	    schedStarts: [],
+    schedEnds: [],
+    hideExpired: false,
 	    schedSets: [],
 	    schedParts: [],
 	  };
@@ -98,6 +100,16 @@
   let bleInfoCtrlChar = null;
   let bleInfoSettingsChar = null;
   let bleInfoIntentionsChar = null;
+  let expirySupported;
+  const expiry = IntentionExpiry.mount(getUiLang, hide => {
+    model.hideExpired = hide;
+    markSchedulerDirty();
+  }, () => {
+    if (!monthsListEl || !model.numIntentions) return;
+    const previous = currentIndex;
+    renderMonthsList();
+    if (previous !== currentIndex || hiddenEntry(currentIndex) || titleEl.disabled) updateDetailPanel();
+  });
   let bleInfoIntentEntryChar = null;
   let bleStatusChar = null;
 	  let bleReady = true;
@@ -1251,10 +1263,25 @@
     if (currentIndex < 0) currentIndex = 0;
   }
 
-		  function renderMonthsList() {
+		  function hiddenEntry(i) {
+    const end = model.schedEnds[i] || 0;
+    return expirySupported !== false && IntentionExpiry.valid(model.schedStarts[i] || 0, end)
+      && IntentionExpiry.expired(end, model.hideExpired);
+  }
+
+  function adjacent(i, direction) {
+    for (let j = i + direction; j >= 0 && j < model.numIntentions; j += direction) {
+      if (!hiddenEntry(j)) return j;
+    }
+    return -1;
+  }
+
+  function renderMonthsList() {
+    if (hiddenEntry(currentIndex)) currentIndex = Math.max(0, adjacent(-1, 1));
 		    monthsListEl.innerHTML = '';
 		    for (let i = 0; i < model.numIntentions; i++) {
-		      const li = document.createElement('li');
+		      if (hiddenEntry(i)) continue;
+          const li = document.createElement('li');
 		      const title = model.titles[i] || tr('entryFallback', { n: i + 1 });
 		      const titleSpan = document.createElement('span');
           titleSpan.className = 'entry-title';
@@ -1322,6 +1349,7 @@
 		    model.descs.splice(i, 1);
 		    model.descsSource.splice(i, 1);
 		    model.schedStarts.splice(i, 1);
+    model.schedEnds.splice(i, 1);
 		    model.schedSets.splice(i, 1);
 		    model.schedParts.splice(i, 1);
 		    model.numIntentions -= 1;
@@ -1348,6 +1376,7 @@
 		    move(model.descs);
 		    move(model.descsSource);
 		    move(model.schedStarts);
+    move(model.schedEnds);
 		    move(model.schedSets);
 		    move(model.schedParts);
 		    syncISFromTitles();
@@ -1365,7 +1394,7 @@
 		    clampIndex();
 		    if (totalEntriesEl) totalEntriesEl.textContent = String(model.numIntentions);
 		    if (entriesCountEl) entriesCountEl.textContent = String(model.numIntentions);
-		    if (model.numIntentions <= 0) {
+		    if (model.numIntentions <= 0 || hiddenEntry(currentIndex)) {
 		      if (currentMonthEl) currentMonthEl.textContent = '—';
 		      titleEl.value = '';
 		      descEl.value = '';
@@ -1380,14 +1409,15 @@
 	    if (currentMonthEl) currentMonthEl.textContent = String(currentIndex + 1);
 	    titleEl.disabled = false;
 	    descEl.disabled = false;
-	    if (btnPrev) btnPrev.disabled = currentIndex <= 0;
-	    if (btnNext) btnNext.disabled = currentIndex >= model.numIntentions - 1;
+	    if (btnPrev) btnPrev.disabled = adjacent(currentIndex, -1) < 0;
+	    if (btnNext) btnNext.disabled = adjacent(currentIndex, 1) < 0;
 	    titleEl.value = model.titles[currentIndex] || '';
 	    descEl.value = model.descs[currentIndex] || '';
 	    scheduleDevicePreview();
 	  }
 
 		  function updateFromDetailPanel() {
+        if (titleEl.disabled) return;
 		    if (model.numIntentions <= 0) return;
 		    model.titles[currentIndex] = titleEl.value;
 		    model.descs[currentIndex] = descEl.value;
@@ -1422,6 +1452,7 @@
     model.descs = resize(model.descs, n);
     model.descsSource = resize(model.descsSource, n);
     model.schedStarts = resizeNum(prevStarts, n, 0);
+    model.schedEnds = resizeNum(model.schedEnds, n, 0);
     model.schedSets = resizeNum(prevSets, n, 0);
     model.schedParts = resizeNum(prevParts, n, 0);
     // Only fill defaults for newly-added slots (or when schedule data is missing).
@@ -1491,7 +1522,11 @@
     updateSchedulerControls();
   }
 
+  function syncExpiry() {
+    expiry.sync(expirySupported === false ? null : model.hideExpired, !model.numIntentions);
+  }
   function updateSchedulerControls() {
+    syncExpiry();
     const hasEntries = (model.numIntentions | 0) > 0;
     if (intentionsAutoEl) {
       intentionsAutoEl.checked = !!model.schedAuto;
@@ -1505,9 +1540,11 @@
     const n = Math.min(model.numIntentions | 0, SCHED_MAX_SLOTS);
     for (let i = 0; i < n; i++) {
       model.schedStarts[i] = defaultMonthStartEpoch(i);
+      model.schedEnds[i] = 0;
       model.schedSets[i] = 0;
       model.schedParts[i] = 0;
     }
+    model.hideExpired = false;
     model.schedAuto = false;
     markSchedulerDirty();
     renderSchedulerTable();
@@ -1516,6 +1553,8 @@
   function renderSchedulerTable() {
     scheduleDevicePreview();
     if (!intentionsTbody) return;
+    expiry.reset();
+    syncExpiry();
     intentionsTbody.innerHTML = '';
     const strings = UI_STRINGS[getUiLang()] || UI_STRINGS.en;
     const tableLabels = {
@@ -1545,6 +1584,7 @@
         title: String(model.titles[i] || ''),
         desc: String((model.descs[i] ?? '') || ''),
         start: Number(model.schedStarts[i]) || 0,
+        end: model.schedEnds[i] || 0,
         set: Number(model.schedSets[i]) || 0,
         part: Number(model.schedParts[i]) || 0,
         editing: false,
@@ -1665,7 +1705,15 @@
       const dateEdit = document.createElement('div');
       dateEdit.className = 'intentions-edit';
       dateEdit.appendChild(inputDate);
-      tdDate.appendChild(dateDisplay);
+      const endDisplay = document.createElement('div');
+      endDisplay.className = 'intentions-display expiry-line';
+      tdDate.append(dateDisplay, endDisplay);
+      inputDate.setAttribute('aria-label', tdDate.dataset.label);
+      expiry.attach(entry, tr, descRow, inputDate, dateEdit, endDisplay, (end, valid) => {
+        model.schedEnds[entry.index] = end;
+        if (end && valid) model.hideExpired = true;
+        markSchedulerDirty();
+      });
       tdDate.appendChild(dateEdit);
       tr.appendChild(tdDate);
 
@@ -1758,6 +1806,8 @@
 		    model.descsSource = descsIn.slice(0, n);
 		    const sched = (obj?.scheduler && typeof obj.scheduler === 'object') ? obj.scheduler : obj;
 		    model.schedAuto = !!(sched?.auto ?? sched?.schedAuto);
+    model.schedEnds = Array.isArray(sched?.ends) ? sched.ends.map(Number) : [];
+    model.hideExpired = sched?.hideExpired ?? model.schedEnds.some(Boolean);
 		    model.schedStarts = Array.isArray(sched?.starts || sched?.schedStarts) ? (sched.starts || sched.schedStarts).map((v) => Number(v) || 0) : [];
 		    model.schedSets = Array.isArray(sched?.sets || sched?.schedSets) ? (sched.sets || sched.schedSets).map((v) => Number(v) || 0) : [];
 		    model.schedParts = Array.isArray(sched?.parts || sched?.schedParts) ? (sched.parts || sched.schedParts).map((v) => Number(v) || 0) : [];
@@ -1858,8 +1908,8 @@
     updateFromDetailPanel();
   }
 
-		  if (btnPrev) btnPrev.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = Math.max(0, currentIndex - 1); updateDetailPanel(); renderMonthsList(); });
-		  if (btnNext) btnNext.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = Math.min(model.numIntentions - 1, currentIndex + 1); updateDetailPanel(); renderMonthsList(); });
+		  if (btnPrev) btnPrev.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = adjacent(currentIndex, -1); updateDetailPanel(); renderMonthsList(); });
+		  if (btnNext) btnNext.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = adjacent(currentIndex, 1); updateDetailPanel(); renderMonthsList(); });
 
 		  btnAddEntry.addEventListener('click', () => {
         showWorkspace(true);
@@ -2136,6 +2186,7 @@
 			  }
 
 		  function resetBleConnectionState() {
+    expirySupported = undefined;
         if (bleInfoCtrlChar) showWorkspace(false);
         bleInfoSettingsChar = null;
         previewHardware = null;
@@ -2442,6 +2493,8 @@
 	    const titles = [];
 	    const descs = [];
 	    const schedStarts = [];
+    const schedEnds = [];
+    expirySupported = typeof summary?.hideExpired === "boolean";
 	    const schedSets = [];
 	    const schedParts = [];
 	    const schedAuto = !!summary?.auto;
@@ -2476,6 +2529,8 @@
 	              titles.push(String(entry.title ?? ''));
 	              descs.push(fullDesc);
 	              schedStarts.push(Number(entry.start) || 0);
+              if (expirySupported && !Number.isInteger(entry.end)) throw Error("Incomplete schedule");
+              schedEnds.push(entry.end ?? 0);
 	              schedSets.push(Number(entry.set) || 0);
 	              schedParts.push(Number(entry.part) || 0);
 	              break; // Finished this intention
@@ -2494,7 +2549,7 @@
 	    setGlobalProgress(100);
 
 	    const iS = titles.join('\n');
-	    return { numIntentions: count, iS, titles, descs, schedAuto, schedStarts, schedSets, schedParts };
+	    return { numIntentions: count, iS, titles, descs, schedAuto, schedStarts, schedEnds, hideExpired: summary.hideExpired, schedSets, schedParts };
 	  }
 
 	  function downloadBlob(u8, filename) {
@@ -2517,7 +2572,9 @@
 	      descs: (exported.descs || []).slice(0, exported.numIntentions).map((v) => String(v ?? '')),
 	      scheduler: {
 	        auto: !!model.schedAuto,
-	        starts: (model.schedStarts || []).slice(0, Math.min(exported.numIntentions, SCHED_MAX_SLOTS)).map((v) => Number(v) || 0),
+	        ends: model.schedEnds.slice(0, Math.min(exported.numIntentions, SCHED_MAX_SLOTS)),
+        hideExpired: model.hideExpired,
+        starts: (model.schedStarts || []).slice(0, Math.min(exported.numIntentions, SCHED_MAX_SLOTS)).map((v) => Number(v) || 0),
 	        sets: (model.schedSets || []).slice(0, Math.min(exported.numIntentions, SCHED_MAX_SLOTS)).map((v) => Number(v) || 0),
 	        parts: (model.schedParts || []).slice(0, Math.min(exported.numIntentions, SCHED_MAX_SLOTS)).map((v) => Number(v) || 0),
 	      },
@@ -2561,7 +2618,9 @@
 	      model.descs = (downloaded.descs || []).slice();
 	      model.descsSource = (downloaded.descs || []).slice();
 	      model.schedAuto = !!downloaded.schedAuto;
-	      model.schedStarts = (downloaded.schedStarts || []).slice();
+	      model.schedEnds = downloaded.schedEnds.slice();
+      model.hideExpired = downloaded.hideExpired ?? false;
+      model.schedStarts = (downloaded.schedStarts || []).slice();
 	      model.schedSets = (downloaded.schedSets || []).slice();
 	      model.schedParts = (downloaded.schedParts || []).slice();
 	      resizeArrays(model.numIntentions);
@@ -2581,7 +2640,19 @@
 		    try {
 		      if (!isBleConnectedForPrefs()) { setStatusKey('notConnected', 'danger'); return; }
 		      const count = Math.min(model.numIntentions | 0, SCHED_MAX_SLOTS);
-	      const totalSteps = count * 3 + 2;
+	      const strings = IntentionExpiry.text(getUiLang());
+      const summary = parseBleJson(decodeBleText(await bleInfoIntentionsChar.readValue()));
+      if (summary?.requireConsent || !summary) throw Error('__ERR_DEVICE_CONSENT__');
+      expirySupported = typeof summary.hideExpired === 'boolean';
+      if (!expirySupported && (model.hideExpired || model.schedEnds.some(Boolean))) {
+        alert(strings.upgrade);
+        return;
+      }
+      if (model.schedEnds.some((end, i) => !IntentionExpiry.valid(model.schedStarts[i], end))) {
+        alert(strings.invalid);
+        return;
+      }
+      const totalSteps = expirySupported ? count * 4 + 3 : count * 3 + 2;
 	      let done = 0;
 	      setGlobalProgress(0);
 
@@ -2594,12 +2665,20 @@
 	      for (let i = 0; i < count; i++) {
 	        await bleWritePref(`i${pad2(i)}s`, TYPE_U32, le32(Number(model.schedStarts[i]) >>> 0));
 	        bump();
-	        await bleWritePref(`i${pad2(i)}m`, TYPE_U8, u8(model.schedSets[i]));
+	        if (expirySupported) {
+          await bleWritePref(`i${pad2(i)}e`, TYPE_U32, le32(model.schedEnds[i]));
+          bump();
+        }
+        await bleWritePref(`i${pad2(i)}m`, TYPE_U8, u8(model.schedSets[i]));
 	        bump();
 	        await bleWritePref(`i${pad2(i)}p`, TYPE_U8, u8(model.schedParts[i]));
 	        bump();
 	      }
-	      await bleWritePref('i-cnt', TYPE_U8, u8(count));
+	      if (expirySupported) {
+        await bleWritePref('i-hide', TYPE_BOOL, u8(model.hideExpired ? 1 : 0));
+        bump();
+      }
+      await bleWritePref('i-cnt', TYPE_U8, u8(count));
 	      bump();
 	      await bleWritePref('i-auto', TYPE_BOOL, u8(model.schedAuto ? 1 : 0));
 	      bump();
