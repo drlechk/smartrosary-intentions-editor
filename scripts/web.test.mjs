@@ -155,3 +155,11 @@ test('editing panels start collapsed and keyboard controls reference their own c
   assert.ok(page.indexOf('id="overviewCard"') < page.indexOf('id="entriesCard"'));
   assert.ok(page.indexOf('id="entriesCard"') < page.indexOf('id="editorCard"'));
 });
+
+test('the published entry point declares its own canonical URL', () => {
+  const head = readFileSync('dist/index.html', 'utf8').split('</head>')[0];
+  assert.deepEqual(head.match(/<link rel="canonical"[^>]*>/g), [
+    '<link rel="canonical" href="https://drlechk.github.io/smartrosary-intentions-editor/">'
+  ]);
+  assert.doesNotMatch(head, /noindex/i);
+});
