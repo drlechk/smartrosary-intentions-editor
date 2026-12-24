@@ -106,9 +106,7 @@
     markSchedulerDirty();
   }, () => {
     if (!monthsListEl || !model.numIntentions) return;
-    const previous = currentIndex;
     renderMonthsList();
-    if (previous !== currentIndex || hiddenEntry(currentIndex) || titleEl.disabled) updateDetailPanel();
   });
   let bleInfoIntentEntryChar = null;
   let bleStatusChar = null;
@@ -1263,29 +1261,21 @@
     if (currentIndex < 0) currentIndex = 0;
   }
 
-		  function hiddenEntry(i) {
-    const end = model.schedEnds[i] || 0;
-    return expirySupported !== false && IntentionExpiry.valid(model.schedStarts[i] || 0, end)
-      && IntentionExpiry.expired(end, model.hideExpired);
-  }
-
-  function adjacent(i, direction) {
-    for (let j = i + direction; j >= 0 && j < model.numIntentions; j += direction) {
-      if (!hiddenEntry(j)) return j;
-    }
-    return -1;
-  }
-
   function renderMonthsList() {
-    if (hiddenEntry(currentIndex)) currentIndex = Math.max(0, adjacent(-1, 1));
 		    monthsListEl.innerHTML = '';
 		    for (let i = 0; i < model.numIntentions; i++) {
-		      if (hiddenEntry(i)) continue;
           const li = document.createElement('li');
 		      const title = model.titles[i] || tr('entryFallback', { n: i + 1 });
 		      const titleSpan = document.createElement('span');
           titleSpan.className = 'entry-title';
           titleSpan.textContent = title;
+          const end = model.schedEnds[i];
+          if (IntentionExpiry.valid(model.schedStarts[i] || 0, end) && IntentionExpiry.expired(end, true)) {
+            const tag = document.createElement('span');
+            tag.className = 'expiry-tag';
+            tag.textContent = IntentionExpiry.text(getUiLang()).tag;
+            titleSpan.prepend(tag, ' ');
+          }
           const actions = document.createElement('div');
           actions.className = 'entry-actions';
           const action = (name, label, icon) => {
@@ -1394,7 +1384,7 @@
 		    clampIndex();
 		    if (totalEntriesEl) totalEntriesEl.textContent = String(model.numIntentions);
 		    if (entriesCountEl) entriesCountEl.textContent = String(model.numIntentions);
-		    if (model.numIntentions <= 0 || hiddenEntry(currentIndex)) {
+		    if (model.numIntentions <= 0) {
 		      if (currentMonthEl) currentMonthEl.textContent = '—';
 		      titleEl.value = '';
 		      descEl.value = '';
@@ -1409,8 +1399,8 @@
 	    if (currentMonthEl) currentMonthEl.textContent = String(currentIndex + 1);
 	    titleEl.disabled = false;
 	    descEl.disabled = false;
-	    if (btnPrev) btnPrev.disabled = adjacent(currentIndex, -1) < 0;
-	    if (btnNext) btnNext.disabled = adjacent(currentIndex, 1) < 0;
+	    if (btnPrev) btnPrev.disabled = currentIndex <= 0;
+	    if (btnNext) btnNext.disabled = currentIndex >= model.numIntentions - 1;
 	    titleEl.value = model.titles[currentIndex] || '';
 	    descEl.value = model.descs[currentIndex] || '';
 	    scheduleDevicePreview();
@@ -1709,7 +1699,7 @@
       endDisplay.className = 'intentions-display expiry-line';
       tdDate.append(dateDisplay, endDisplay);
       inputDate.setAttribute('aria-label', tdDate.dataset.label);
-      expiry.attach(entry, tr, descRow, inputDate, dateEdit, endDisplay, (end, valid) => {
+      expiry.attach(entry, tr, inputDate, dateEdit, endDisplay, (end, valid) => {
         model.schedEnds[entry.index] = end;
         if (end && valid) model.hideExpired = true;
         markSchedulerDirty();
@@ -1908,8 +1898,8 @@
     updateFromDetailPanel();
   }
 
-		  if (btnPrev) btnPrev.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = adjacent(currentIndex, -1); updateDetailPanel(); renderMonthsList(); });
-		  if (btnNext) btnNext.addEventListener('click', () => { updateFromDetailPanel(); currentIndex = adjacent(currentIndex, 1); updateDetailPanel(); renderMonthsList(); });
+		  if (btnPrev) btnPrev.addEventListener('click', () => { updateFromDetailPanel(); currentIndex--; updateDetailPanel(); renderMonthsList(); });
+		  if (btnNext) btnNext.addEventListener('click', () => { updateFromDetailPanel(); currentIndex++; updateDetailPanel(); renderMonthsList(); });
 
 		  btnAddEntry.addEventListener('click', () => {
         showWorkspace(true);
