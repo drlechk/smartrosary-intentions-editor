@@ -28,7 +28,9 @@ The Smart Rosary logo opens the [product home page](https://drlechk.github.io/sm
 - uploads and downloads intention records over BLE without flashing the full NVS partition on current firmware
 - generates published intention binaries from `../smartrosary-intentions`
 
-BLE upload falls back to the legacy full-NVS partition transfer only when the
+Presets append after the installed slots. Accept the optional month and year mapping, set the mysteries and decades, then upload. A full device or unsupported firmware blocks the package.
+
+For manual edits only, BLE upload falls back to the legacy full-NVS partition transfer only when the
 current firmware lacks the safer intention-entry record characteristic, and only
 after warning that already stored intentions will be overwritten and that a
 firmware update prevents the risk.

@@ -101,6 +101,10 @@
   let bleInfoSettingsChar = null;
   let bleInfoIntentionsChar = null;
   let expirySupported;
+  let packageDraft = false;
+  const monthPrompt = {"en": "Use the months and years from the package in the planner? Each intention covers its entire month. Choose the mystery and decade yourself. Cancel to add without dates.", "de": "Monate und Jahre aus dem Paket in den Zeitplan übernehmen? Jedes Anliegen gilt für den ganzen Monat. Geheimnis und Gesätz wählst du selbst. Mit „Abbrechen“ fügst du die Anliegen ohne Termine hinzu.", "pl": "Czy wpisać miesiące i lata z pakietu do harmonogramu? Każda intencja obejmie cały miesiąc. Tajemnicę i dziesiątkę wybierasz samodzielnie. Wybierz „Anuluj”, aby dodać bez dat.", "fr": "Utiliser les mois et les années du pack dans le calendrier ? Chaque intention couvre son mois entier. Choisissez le mystère et la dizaine. Annulez pour ajouter sans dates.", "es": "¿Usar los meses y años del paquete en el calendario? Cada intención cubre todo su mes. Elige el misterio y la decena. Cancela para añadir sin fechas.", "pt": "Usar os meses e anos do pacote no calendário? Cada intenção abrange o mês inteiro. Escolha o mistério e a dezena. Cancele para adicionar sem datas."};
+  const appendPrompt = {"en": "Add these intentions and restart? Existing intentions and dates will stay unchanged.", "de": "Anliegen hinzufügen und neu starten? Bestehende Anliegen und Termine bleiben erhalten.", "pl": "Dodać intencje i uruchomić ponownie? Dotychczasowe intencje i daty pozostaną bez zmian.", "fr": "Ajouter les intentions et redémarrer ? Les intentions et dates existantes seront conservées.", "es": "¿Añadir las intenciones y reiniciar? Se conservan las intenciones y fechas existentes.", "pt": "Adicionar as intenções e reiniciar? As intenções e datas atuais serão mantidas."};
+
   const expiry = IntentionExpiry.mount(getUiLang, hide => {
     model.hideExpired = hide;
     markSchedulerDirty();
@@ -1090,7 +1094,7 @@
 		      const pkg = JSON.parse(JSON.stringify(preset.package));
           if (preset.layouts?.[previewHardware]) pkg.descs = [...preset.layouts[previewHardware]];
 		      const label = preset.label || preset.id;
-		      loadIntentionsFromObject(pkg, label);
+		      loadIntentionsFromObject(pkg, label, true);
 		      setStatusKey('statusPresetLoaded', 'ok', { label });
 		    } catch (err) {
 		      console.error(err);
@@ -1529,7 +1533,7 @@
       intentionsAutoEl.checked = !!model.schedAuto;
       intentionsAutoEl.disabled = !isBleConnectedForPrefs() || !hasEntries;
     }
-    if (intentionsSaveBtn) intentionsSaveBtn.disabled = !schedulerDirty || !isBleConnectedForPrefs() || !hasEntries;
+    if (intentionsSaveBtn) intentionsSaveBtn.disabled = packageDraft || !schedulerDirty || !isBleConnectedForPrefs() || !hasEntries;
     if (intentionsEraseBtn) intentionsEraseBtn.disabled = !isBleConnectedForUpload();
   }
 
@@ -1790,7 +1794,24 @@
     updateSchedulerControls();
   }
 
-			  function loadIntentionsFromObject(obj, label) {
+			  function loadIntentionsFromObject(obj, label, preset = false) {
+          packageDraft = preset || !!obj?.id || obj?.months !== undefined;
+          if (obj?.appendOnly === true) packageDraft = true;
+          else if (packageDraft) {
+            const months = obj.months;
+            if (months !== undefined && (!Array.isArray(months) || !months.length ||
+                months.length !== obj.titles.length || months.length !== obj.descs.length ||
+                new Set(months).size !== months.length ||
+                months.some(v => typeof v !== 'string' || !/^20[2-9][0-9]-(0[1-9]|1[0-2])$/.test(v)))) throw Error('Invalid calendar');
+            const calendar = months && confirm((monthPrompt[getUiLang()] || monthPrompt.en) + '\n' +
+              months[0] + ' – ' + months.at(-1));
+            const dates = obj.titles.map((_,idx) => {
+              if (!calendar) return [0,0];
+              const [y,m] = months[idx].split('-').map(Number);
+              return [Date.UTC(y,m-1,1)/1000, Date.UTC(y,m,1)/1000-1];
+            });
+            obj.scheduler = {starts:dates.map(d=>d[0]),ends:dates.map(d=>d[1]),hideExpired:false};
+          }
             const original = el('originalText');
             original.hidden = true;
             original.removeAttribute('href');
@@ -2420,7 +2441,28 @@
 
 		  async function sendIntentionsModelOverBle(uploadModel) {
 		    const count = clamp(uploadModel.numIntentions | 0, 0, SCHED_MAX_SLOTS);
-		    await writeIntentionsPaced(Uint8Array.of(INTENTIONS_WRITE_BEGIN, ...le16(count)));
+		    let offset = 0;
+        if (packageDraft) {
+          if (!isBleConnectedForDownload() || !isBleConnectedForPrefs() ||
+              !count || count !== uploadModel.numIntentions) throw Error('Invalid package');
+          const summary = parseBleJson(decodeBleText(await bleInfoIntentionsChar.readValue()));
+          offset = summary?.count;
+          if (summary?.requireConsent || !Number.isInteger(offset) || offset < 0 ||
+              (offset > 0 && summary.present !== true) || offset+count > SCHED_MAX_SLOTS) throw Error('Cannot append');
+          const expiry = typeof summary.hideExpired === 'boolean';
+          if (uploadModel.schedEnds.some((end,i) => (!expiry && end) || !IntentionExpiry.valid(uploadModel.schedStarts[i],end))) {
+            throw Error(IntentionExpiry.text(getUiLang()).upgrade);
+          }
+          for (let i=0;i<count;i++) {
+            const key = 'i' + pad2(i+offset);
+            await bleWritePref(key+'s',TYPE_U32,le32(uploadModel.schedStarts[i]));
+            if (expiry) await bleWritePref(key+'e',TYPE_U32,le32(uploadModel.schedEnds[i]));
+            await bleWritePref(key+'m',TYPE_U8,u8(uploadModel.schedSets[i]));
+            await bleWritePref(key+'p',TYPE_U8,u8(uploadModel.schedParts[i]));
+          }
+          if (summary.hideExpired === false && uploadModel.schedEnds.some(Boolean)) await bleWritePref('i-hide',TYPE_BOOL,u8(0));
+        }
+        await writeIntentionsPaced(Uint8Array.of(INTENTIONS_WRITE_BEGIN, ...le16(offset+count)));
 
 		    let totalBytes = 0;
 		    for (let idx = 0; idx < count; idx++) {
@@ -2435,9 +2477,9 @@
 		    };
 		    updateProgress();
 		    for (let idx = 0; idx < count; idx++) {
-		      sentBytes += await sendIntentionsFieldOverBle(idx, INTENTIONS_FIELD_TITLE, uploadModel.titles?.[idx] ?? '');
+		      sentBytes += await sendIntentionsFieldOverBle(idx+offset, INTENTIONS_FIELD_TITLE, uploadModel.titles?.[idx] ?? '');
 		      updateProgress();
-		      sentBytes += await sendIntentionsFieldOverBle(idx, INTENTIONS_FIELD_DESC, uploadModel.descs?.[idx] ?? '');
+		      sentBytes += await sendIntentionsFieldOverBle(idx+offset, INTENTIONS_FIELD_DESC, uploadModel.descs?.[idx] ?? '');
 		      updateProgress();
 		    }
 		    await writeIntentionsPaced(Uint8Array.of(INTENTIONS_COMMIT));
@@ -2574,7 +2616,8 @@
 	    updateFromDetailPanel();
 	    const exported = getModelForExport();
 	    return {
-	      numIntentions: exported.numIntentions | 0,
+	      ...(packageDraft && {appendOnly:true}),
+          numIntentions: exported.numIntentions | 0,
 	      iS: String(exported.iS || ''),
 	      titles: (exported.titles || []).slice(0, exported.numIntentions).map((v) => String(v ?? '')),
 	      descs: (exported.descs || []).slice(0, exported.numIntentions).map((v) => String(v ?? '')),
@@ -2594,6 +2637,10 @@
 		    try {
 		      if (!isBleConnectedForUpload()) throw new Error('__ERR_CONNECT_FIRST__');
 		      const uploadModel = getModelForExport();
+          if (packageDraft) {
+            if (!bleInfoIntentEntryChar) throw Error('Record writer required');
+            if (!confirm(appendPrompt[getUiLang()] || appendPrompt.en)) return;
+          }
 		      setStatusKey('statusBleUploadStart', '');
 	      setGlobalProgress(0);
 	      if (bleInfoIntentEntryChar) {
@@ -2624,7 +2671,8 @@
           presetSelectEl.value = '';
           btnLoadPreset.disabled = true;
 
-	      model.numIntentions = clamp(downloaded.numIntentions | 0, 0, 64);
+	      packageDraft = false;
+          model.numIntentions = clamp(downloaded.numIntentions | 0, 0, 64);
 	      model.iS = String(downloaded.iS || '');
 	      model.titles = (downloaded.titles || []).slice();
 	      model.descs = (downloaded.descs || []).slice();
@@ -2649,6 +2697,7 @@
 		  }
 
 		  async function startBleSchedulerSave() {
+        if (packageDraft) return;
 		    try {
 		      if (!isBleConnectedForPrefs()) { setStatusKey('notConnected', 'danger'); return; }
 		      const count = Math.min(model.numIntentions | 0, SCHED_MAX_SLOTS);
