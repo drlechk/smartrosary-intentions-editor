@@ -279,6 +279,7 @@
 		      presetLabel: 'Preset',
 		      presetPlaceholder: 'Wybierz preset',
 		      loadPreset: 'Wczytaj preset',
+		      originalText: "Tekst źródłowy",
 		      presetsHint: 'Wybierz preset, aby wczytać go do edytora.',
 		      restore: 'Wczytaj z pliku…',
 		      bleReqHint: '',
@@ -410,6 +411,7 @@
 		      presetLabel: 'Preset',
 		      presetPlaceholder: 'Select a preset',
 		      loadPreset: 'Load preset',
+		      originalText: "Original text",
 		      presetsHint: 'Select a preset to load it into the editor.',
 		      restore: 'Load from file…',
 		      bleReqHint: '',
@@ -544,6 +546,7 @@
               presetLabel: "Modèle",
               presetPlaceholder: "Choisir un modèle",
               loadPreset: "Charger le modèle",
+              originalText: "Texte original",
               presetsHint: "Choisissez un modèle à ouvrir dans l’éditeur.",
               restore: "Ouvrir un fichier…",
               previewSettings: "Réglages de l’aperçu",
@@ -669,6 +672,7 @@
               presetLabel: "Plantilla",
               presetPlaceholder: "Selecciona una plantilla",
               loadPreset: "Cargar plantilla",
+              originalText: "Texto original",
               presetsHint: "Selecciona una plantilla para abrirla en el editor.",
               restore: "Abrir archivo…",
               previewSettings: "Ajustes de vista previa",
@@ -794,6 +798,7 @@
               presetLabel: "Modelo",
               presetPlaceholder: "Selecione um modelo",
               loadPreset: "Carregar modelo",
+              originalText: "Texto original",
               presetsHint: "Selecione um modelo para abrir no editor.",
               restore: "Abrir ficheiro…",
               previewSettings: "Opções de pré-visualização",
@@ -916,6 +921,7 @@
 		      presetLabel: 'Vorlage',
 		      presetPlaceholder: 'Vorlage auswählen',
 		      loadPreset: 'Vorlage laden',
+		      originalText: "Originaltext",
 		      presetsHint: 'Wähle eine Vorlage aus, um sie in den Editor zu laden.',
 		      restore: 'Aus Datei laden…',
 		      bleReqHint: '',
@@ -1114,6 +1120,7 @@
 		    if (presetLabelEl) presetLabelEl.textContent = t.presetLabel;
 		    if (btnLoadPreset) btnLoadPreset.textContent = t.loadPreset;
 		    if (presetsHintEl) presetsHintEl.textContent = t.presetsHint;
+            el('originalText').textContent = t.originalText + ' · popesprayer.va (PDF) ↗';
 		    renderPresetOptions();
 		    const backupRestoreTitle = el('backupRestoreTitle');
 		    if (backupRestoreTitle) backupRestoreTitle.textContent = t.backupRestore;
@@ -1784,6 +1791,13 @@
   }
 
 			  function loadIntentionsFromObject(obj, label) {
+            const original = el('originalText');
+            original.hidden = true;
+            original.removeAttribute('href');
+            if (typeof obj?.sourceUrl === 'string' && /^https:\/\/www\.popesprayer\.va\/wp-content\/uploads\/\d{4}\/\d{2}\/[\w-]+\.pdf$/.test(obj.sourceUrl)) {
+              original.href = obj.sourceUrl;
+              original.hidden = false;
+            }
 		    const titlesIn = Array.isArray(obj?.titles) ? obj.titles.map((v) => String(v ?? '')) : [];
 		    const descsIn = Array.isArray(obj?.descs) ? obj.descs.map((v) => String(v ?? '')) : [];
 		    const inferredN = Math.max(titlesIn.length, descsIn.length);
@@ -1867,6 +1881,10 @@
 			      const hasPreset = !!presetSelectEl.value;
 			      if (btnLoadPreset) btnLoadPreset.disabled = !hasPreset;
 			      if (hasPreset) loadSelectedPreset();
+                  else {
+                    el('originalText').hidden = true;
+                    el('originalText').removeAttribute('href');
+                  }
 			    });
 			  }
 			  if (btnLoadPreset) {
@@ -2601,6 +2619,10 @@
 		      setStatusKey('statusBleDownloadStart', '');
 	      setGlobalProgress(0);
 	      const downloaded = await downloadIntentionsModelOverBle();
+          el('originalText').hidden = true;
+          el('originalText').removeAttribute('href');
+          presetSelectEl.value = '';
+          btnLoadPreset.disabled = true;
 
 	      model.numIntentions = clamp(downloaded.numIntentions | 0, 0, 64);
 	      model.iS = String(downloaded.iS || '');

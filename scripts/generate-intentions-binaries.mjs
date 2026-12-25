@@ -118,6 +118,7 @@ for (const pkg of readInstallablePackages()) {
   }
   manifestItems.push({
     profiles,
+    sourceUrl: pkg.sourceUrl,
     id,
     label: pkg.label || id,
     type: pkg.sourceType === "intention" ? "intention" : "package",

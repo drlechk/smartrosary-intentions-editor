@@ -218,6 +218,9 @@
       .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
 	      .mutedbar { color: var(--muted); font-size: 11px; text-align: center; }
       .hint { font-size: 12px; color: var(--muted); }
+      #originalText:not([hidden]) { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+      #originalText:not([hidden]) + #presetsHint { display: none; }
+      #intentionsPresetSelect { min-width: 0; padding-right: 1.6rem; text-overflow: ellipsis; }
       .danger { color: var(--danger); }
       .ok { color: var(--ok); }
       .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -317,6 +320,7 @@
               <select id="intentionsPresetSelect"></select>
               <button id="btnLoadPreset" class="secondary" type="button">Wczytaj preset</button>
             </div>
+            <a id="originalText" target="_blank" rel="noopener noreferrer" hidden></a>
             <small class="hint" id="presetsHint">Wybierz preset, aby wczytać go do edytora.</small>
           </div>
           <div>
