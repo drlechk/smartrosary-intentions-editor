@@ -266,7 +266,7 @@
 
 			  const UI_STRINGS = {
 			    pl: {
-			      title: 'SmartRosary — Intencje',
+			      title: 'Smart Rosary — Intencje',
 			      themeLight: 'Jasny',
 			      themeDark: 'Ciemny',
 			      themeSwitchToLightTitle: 'Przełącz na jasny motyw',
@@ -398,7 +398,7 @@
 		      deployLabel: 'Ostatnie wdrożenie',
 		    },
 			    en: {
-			      title: 'SmartRosary — Intentions',
+			      title: 'Smart Rosary — Intentions',
 			      themeLight: 'Light',
 			      themeDark: 'Dark',
 			      themeSwitchToLightTitle: 'Switch to light mode',
@@ -533,7 +533,7 @@
               entryMoveUpShort: '↑', entryMoveDownShort: '↓', tableIndex: '#',
               bleReqHint: '', dataSourceStatusHint: '', dataSourceHint: '', bleHint: '',
               previewSettingsLangHint: '', previewLvglHint: '',
-              title: "SmartRosary — Intentions",
+              title: "Smart Rosary — Intentions",
               themeLight: "Clair",
               themeDark: "Sombre",
               themeSwitchToLightTitle: "Passer au mode clair",
@@ -659,7 +659,7 @@
               entryMoveUpShort: '↑', entryMoveDownShort: '↓', tableIndex: '#',
               bleReqHint: '', dataSourceStatusHint: '', dataSourceHint: '', bleHint: '',
               previewSettingsLangHint: '', previewLvglHint: '',
-              title: "SmartRosary — Intenciones",
+              title: "Smart Rosary — Intenciones",
               themeLight: "Claro",
               themeDark: "Oscuro",
               themeSwitchToLightTitle: "Cambiar al modo claro",
@@ -785,7 +785,7 @@
               entryMoveUpShort: '↑', entryMoveDownShort: '↓', tableIndex: '#',
               bleReqHint: '', dataSourceStatusHint: '', dataSourceHint: '', bleHint: '',
               previewSettingsLangHint: '', previewLvglHint: '',
-              title: "SmartRosary — Intenções",
+              title: "Smart Rosary — Intenções",
               themeLight: "Claro",
               themeDark: "Escuro",
               themeSwitchToLightTitle: "Mudar para o modo claro",
@@ -908,7 +908,7 @@
               deployLabel: "Última publicação",
             },
             de: {
-			      title: 'SmartRosary — Anliegen',
+			      title: 'Smart Rosary — Anliegen',
 			      themeLight: 'Hell',
 			      themeDark: 'Dunkel',
 			      themeSwitchToLightTitle: 'Zum hellen Design wechseln',
