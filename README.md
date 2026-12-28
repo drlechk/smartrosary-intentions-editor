@@ -46,7 +46,7 @@ node scripts/generate-intentions-binaries.mjs ../smartrosary-web-installer/inten
 ```
 
 The generator reads single presets from `intentions/*.json` and multi-entry
-packages from `packages/*.json` in `/Users/lech/Projects/smartrosary-intentions`
+packages from `packages/*.json` in `../smartrosary-intentions`
 by default. Use `SMARTROSARY_INTENTIONS_DIR=/path/to/smartrosary-intentions` to
 generate from another checkout. It writes each `.bin` plus
 `intentions/manifest.json` for dynamic app and installer package lists.
